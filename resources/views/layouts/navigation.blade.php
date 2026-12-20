@@ -28,7 +28,7 @@
                         {{ __('Kegiatan') }}
                     </x-nav-link>
                     <x-nav-link :href="route('sub-kegiatan.index')" :active="request()->routeIs('sub-kegiatan.*')">
-                        {{ __('Sub Kegiatan') }}
+                        {{ __('Subkegiatan') }}
                     </x-nav-link>
                     <x-nav-link :href="route('triwulan.index')" :active="request()->routeIs('triwulan.*')">
                         {{ __('Triwulan') }}
@@ -71,6 +71,12 @@
                             <x-dropdown-link :href="route('audit.index')">Riwayat Perubahan</x-dropdown-link>
                             <x-dropdown-link :href="route('import.index')">Impor dan Backup</x-dropdown-link>
                         @endif
+                        <x-dropdown-link :href="route('notifications.index')">
+                            Notifikasi
+                            @if (auth()->user()->unreadNotifications()->count() > 0)
+                                <span class="ml-1 rounded-full bg-red-600 px-2 py-0.5 text-xs text-white">{{ auth()->user()->unreadNotifications()->count() }}</span>
+                            @endif
+                        </x-dropdown-link>
                         <x-dropdown-link :href="route('profile.edit')">
                             {{ __('Profile') }}
                         </x-dropdown-link>
@@ -126,7 +132,7 @@
                 {{ __('Kegiatan') }}
             </x-responsive-nav-link>
             <x-responsive-nav-link :href="route('sub-kegiatan.index')" :active="request()->routeIs('sub-kegiatan.*')">
-                {{ __('Sub Kegiatan') }}
+                {{ __('Subkegiatan') }}
             </x-responsive-nav-link>
             <x-responsive-nav-link :href="route('triwulan.index')" :active="request()->routeIs('triwulan.*')">
                 {{ __('Triwulan') }}
@@ -153,6 +159,12 @@
             </div>
 
             <div class="mt-3 space-y-1">
+                <x-responsive-nav-link :href="route('notifications.index')" :active="request()->routeIs('notifications.*')">
+                    Notifikasi
+                    @if (auth()->user()->unreadNotifications()->count() > 0)
+                        <span class="ml-1 rounded-full bg-red-600 px-2 py-0.5 text-xs text-white">{{ auth()->user()->unreadNotifications()->count() }}</span>
+                    @endif
+                </x-responsive-nav-link>
                 <x-responsive-nav-link :href="route('profile.edit')">
                     {{ __('Profile') }}
                 </x-responsive-nav-link>

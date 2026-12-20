@@ -20,7 +20,7 @@ class AuditLogController extends Controller
             'Tujuan' => 'Tujuan',
             'Program' => 'Program',
             'Kegiatan' => 'Kegiatan',
-            'SubKegiatan' => 'Sub kegiatan',
+            'SubKegiatan' => 'Subkegiatan',
             'TargetTriwulan' => 'Target triwulan',
             'RealisasiTriwulan' => 'Realisasi triwulan',
             'TriwulanPeriodLock' => 'Status periode triwulan',

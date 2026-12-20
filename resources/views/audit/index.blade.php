@@ -16,7 +16,7 @@
             'tujuan_id' => 'Tujuan',
             'program_id' => 'Program',
             'kegiatan_id' => 'Kegiatan',
-            'sub_kegiatan_id' => 'Sub kegiatan',
+            'sub_kegiatan_id' => 'Subkegiatan',
             'triwulan' => 'Triwulan',
             'target' => 'Target',
             'realisasi' => 'Realisasi',

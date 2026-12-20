@@ -115,7 +115,7 @@ class DashboardController extends Controller
             'Tujuan' => ['table' => 'tujuans', 'route' => 'tujuan.index'],
             'Program' => ['table' => 'programs', 'route' => 'program.index'],
             'Kegiatan' => ['table' => 'kegiatans', 'route' => 'kegiatan.index'],
-            'Sub kegiatan' => ['table' => 'sub_kegiatans', 'route' => 'sub-kegiatan.index'],
+            'Subkegiatan' => ['table' => 'sub_kegiatans', 'route' => 'sub-kegiatan.index'],
         ];
         foreach ($codeTables as $label => $config) {
             $query = DB::table($config['table'])

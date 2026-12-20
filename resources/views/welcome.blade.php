@@ -89,7 +89,7 @@
                                 <div class="rounded-2xl bg-blue-50 p-4">
                                     <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-100 text-lg text-blue-800" aria-hidden="true">⌁</span>
                                     <p class="mt-3 text-sm font-bold text-slate-800">Data terstruktur</p>
-                                    <p class="mt-1 text-xs leading-5 text-slate-500">Tujuan hingga sub kegiatan</p>
+                                    <p class="mt-1 text-xs leading-5 text-slate-500">Tujuan hingga subkegiatan</p>
                                 </div>
                                 <div class="rounded-2xl bg-emerald-50 p-4">
                                     <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-100 text-lg text-emerald-800" aria-hidden="true">↗</span>

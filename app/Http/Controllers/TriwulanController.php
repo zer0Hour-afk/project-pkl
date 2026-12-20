@@ -13,7 +13,7 @@ use Illuminate\View\View;
 
 class TriwulanController extends Controller
 {
-    /** Daftar sub kegiatan beserta target/realisasi/capaian per triwulan. */
+    /** Daftar subkegiatan beserta target/realisasi/capaian per triwulan. */
     public function index(): View
     {
         $subKegiatans = SubKegiatan::with([
@@ -31,7 +31,7 @@ class TriwulanController extends Controller
         return view('triwulan.index', compact('subKegiatans', 'hasSubKegiatans', 'years', 'periodLocks'));
     }
 
-    /** Form input target & realisasi TW I-IV untuk satu sub kegiatan. */
+    /** Form input target & realisasi TW I-IV untuk satu subkegiatan. */
     public function edit(SubKegiatan $subKegiatan): View
     {
         $subKegiatan->load(['targetTriwulans', 'realisasiTriwulans', 'kegiatan.program']);

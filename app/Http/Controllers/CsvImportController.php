@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Kegiatan;
+use App\Models\BackupRun;
 use App\Models\Program;
 use App\Models\RealisasiTriwulan;
 use App\Models\SubKegiatan;
@@ -37,7 +38,7 @@ class CsvImportController extends Controller
             'rules' => ['kode' => 'required|string|max:50', 'nama' => 'required|string|max:255', 'program_kode' => 'required|string|max:50', 'sasaran' => 'nullable|string'],
         ],
         'sub_kegiatan' => [
-            'label' => 'Sub kegiatan',
+            'label' => 'Subkegiatan',
             'headers' => ['kode', 'nama', 'kegiatan_kode', 'sasaran', 'indikator', 'satuan', 'target_tahunan', 'tahun', 'penanggung_jawab', 'link_bukti_dukung'],
             'legacy_headers' => ['kode', 'nama', 'kegiatan_kode', 'sasaran', 'indikator', 'satuan', 'target_tahunan', 'tahun'],
             'optional_fields' => ['penanggung_jawab', 'link_bukti_dukung'],
@@ -57,6 +58,7 @@ class CsvImportController extends Controller
         return view('import.index', [
             'preview' => $request->session()->get('csv_import_preview'),
             'schemas' => self::SCHEMAS,
+            'backupRuns' => BackupRun::latest('started_at')->limit(10)->get(),
         ]);
     }
 

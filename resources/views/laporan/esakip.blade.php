@@ -25,7 +25,7 @@
                                     <th class="border dark:border-gray-600 px-2 py-2" rowspan="2">Tujuan / Sasaran Strategis</th>
                                     <th class="border dark:border-gray-600 px-2 py-2" rowspan="2">Program</th>
                                     <th class="border dark:border-gray-600 px-2 py-2" rowspan="2">Kegiatan</th>
-                                    <th class="border dark:border-gray-600 px-2 py-2" rowspan="2">Sub Kegiatan</th>
+                                    <th class="border dark:border-gray-600 px-2 py-2" rowspan="2">Subkegiatan</th>
                                     <th class="border dark:border-gray-600 px-2 py-2" rowspan="2">Sasaran</th>
                                     <th class="border dark:border-gray-600 px-2 py-2" rowspan="2">Indikator</th>
                                     <th class="border dark:border-gray-600 px-2 py-2" rowspan="2">Satuan</th>

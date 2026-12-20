@@ -35,7 +35,7 @@
                     <h3 id="report-reminders-title" class="font-semibold">Pengingat pelaporan</h3>
                     <ul class="mt-2 space-y-1 text-sm">
                         @foreach ($reportReminders as $reminder)
-                            <li>TW {{ $labelTriwulan[$reminder['triwulan'] - 1] }} melewati batas {{ $reminder['dueDate']->locale('id')->translatedFormat('d F Y') }}: {{ $reminder['count'] }} sub kegiatan belum menandai realisasi sebagai dilaporkan.</li>
+                            <li>TW {{ $labelTriwulan[$reminder['triwulan'] - 1] }} melewati batas {{ $reminder['dueDate']->locale('id')->translatedFormat('d F Y') }}: {{ $reminder['count'] }} subkegiatan belum menandai realisasi sebagai dilaporkan.</li>
                         @endforeach
                     </ul>
                     <a href="{{ route('triwulan.index') }}" class="mt-3 inline-flex font-semibold underline">Periksa data triwulan</a>
@@ -44,14 +44,14 @@
 
             @if ($jmlSub === 0)
                 <section class="rounded-xl border border-blue-200 bg-blue-50 p-5 text-blue-950 dark:border-blue-900 dark:bg-blue-950/30 dark:text-blue-100" aria-labelledby="getting-started-title">
-                    <h3 id="getting-started-title" class="font-semibold">Belum ada sub kegiatan untuk tahun {{ $tahun }}</h3>
-                    <p class="mt-1 text-sm">Mulai dari data induk, lalu lanjutkan secara berurutan: tujuan, program, kegiatan, dan sub kegiatan. Jika data tahun ini sudah ada, pilih tahun yang sesuai di atas.</p>
+                    <h3 id="getting-started-title" class="font-semibold">Belum ada subkegiatan untuk tahun {{ $tahun }}</h3>
+                    <p class="mt-1 text-sm">Mulai dari data induk, lalu lanjutkan secara berurutan: tujuan, program, kegiatan, dan subkegiatan. Jika data tahun ini sudah ada, pilih tahun yang sesuai di atas.</p>
                     <nav aria-label="Urutan pengisian data" class="mt-4 flex flex-wrap gap-2">
                         @foreach ([
                             ['label' => '1. Tujuan', 'route' => 'tujuan.index'],
                             ['label' => '2. Program', 'route' => 'program.index'],
                             ['label' => '3. Kegiatan', 'route' => 'kegiatan.index'],
-                            ['label' => '4. Sub kegiatan', 'route' => 'sub-kegiatan.index'],
+                            ['label' => '4. Subkegiatan', 'route' => 'sub-kegiatan.index'],
                         ] as $step)
                             <a href="{{ route($step['route']) }}" class="inline-flex min-h-10 items-center rounded-lg border border-blue-300 bg-white px-3 py-2 text-sm font-medium text-blue-800 hover:bg-blue-100 dark:border-blue-800 dark:bg-gray-800 dark:text-blue-200 dark:hover:bg-gray-700">{{ $step['label'] }}</a>
                         @endforeach
@@ -71,7 +71,7 @@
                         @if ($qualityWarnings['duplicateCodes'] !== [])
                             <section>
                                 <h4 class="font-semibold">Kode yang digunakan lebih dari sekali</h4>
-                                <p class="mt-1 text-blue-900/80 dark:text-blue-200/80">Periksa apakah kode berulang memang disengaja. Sub kegiatan dibandingkan dalam tahun {{ $tahun }}.</p>
+                                <p class="mt-1 text-blue-900/80 dark:text-blue-200/80">Periksa apakah kode berulang memang disengaja. Subkegiatan dibandingkan dalam tahun {{ $tahun }}.</p>
                                 @foreach ($qualityWarnings['duplicateCodes'] as $group)
                                     <div class="mt-2">
                                         <a href="{{ route($group['route']) }}" class="font-medium underline">{{ $group['label'] }} · {{ $group['count'] }} kode berulang</a>
@@ -107,7 +107,7 @@
 
                         @if ($qualityWarnings['incompleteSubActivities']['count'] > 0)
                             <section>
-                                <h4 class="font-semibold">Informasi sub kegiatan belum lengkap ({{ $qualityWarnings['incompleteSubActivities']['count'] }})</h4>
+                                <h4 class="font-semibold">Informasi subkegiatan belum lengkap ({{ $qualityWarnings['incompleteSubActivities']['count'] }})</h4>
                                 <ul class="mt-1 space-y-1">
                                     @foreach ($qualityWarnings['incompleteSubActivities']['items'] as $warning)
                                         <li><a href="{{ route('sub-kegiatan.index') }}" class="underline">{{ $warning['nama'] }}</a> — belum diisi: {{ implode(', ', $warning['missing']) }}.</li>
@@ -132,7 +132,7 @@
                     <div class="text-3xl font-bold text-gray-800 dark:text-gray-100">{{ $jmlKegiatan }}</div>
                 </div>
                 <div class="bg-white dark:bg-gray-800 overflow-hidden shadow-sm sm:rounded-lg p-6">
-                    <div class="text-sm text-gray-500 dark:text-gray-400">Sub kegiatan · {{ $tahun }}</div>
+                    <div class="text-sm text-gray-500 dark:text-gray-400">Subkegiatan · {{ $tahun }}</div>
                     <div class="text-3xl font-bold text-gray-800 dark:text-gray-100">{{ $jmlSub }}</div>
                 </div>
             </div>
@@ -157,7 +157,7 @@
                                 </div>
                                 <span class="mt-2 text-sm font-semibold text-gray-700 dark:text-gray-200">TW {{ $labelTriwulan[$tw - 1] }}</span>
                                 <span class="text-sm text-gray-500 dark:text-gray-400">{{ $capaian === null ? 'Belum ada data' : number_format($capaian, 2, ',', '.') . '%' }}</span>
-                                <span class="text-xs text-gray-500 dark:text-gray-400">{{ $jmlSub === 0 ? 'Belum ada sub kegiatan' : $dilaporkanTw[$tw] . ' dari ' . $jmlSub . ' dilaporkan' }}</span>
+                                <span class="text-xs text-gray-500 dark:text-gray-400">{{ $jmlSub === 0 ? 'Belum ada subkegiatan' : $dilaporkanTw[$tw] . ' dari ' . $jmlSub . ' dilaporkan' }}</span>
                             </div>
                         @endforeach
                     </div>
@@ -181,7 +181,7 @@
                                         <td class="border dark:border-gray-600 px-4 py-2 text-center">TW {{ $labelTriwulan[$tw - 1] }}</td>
                                         <td class="border dark:border-gray-600 px-4 py-2 text-center font-semibold">
                                             {{ $rataTw[$tw] === null ? 'Belum ada data' : number_format($rataTw[$tw], 2, ',', '.') . '%' }}
-                                            <span class="block text-xs font-normal text-gray-500 dark:text-gray-400">{{ $jmlSub === 0 ? 'Belum ada sub kegiatan' : $dilaporkanTw[$tw] . ' dari ' . $jmlSub . ' dilaporkan' }}</span>
+                                            <span class="block text-xs font-normal text-gray-500 dark:text-gray-400">{{ $jmlSub === 0 ? 'Belum ada subkegiatan' : $dilaporkanTw[$tw] . ' dari ' . $jmlSub . ' dilaporkan' }}</span>
                                         </td>
                                     </tr>
                                 @endforeach

@@ -21,7 +21,7 @@
                         <table class="min-w-full border dark:border-gray-700 text-sm text-gray-700 dark:text-gray-300">
                             <thead>
                                 <tr class="bg-gray-100 dark:bg-gray-700">
-                                    <th class="border dark:border-gray-600 px-4 py-2 text-left">Sub Kegiatan</th>
+                                    <th class="border dark:border-gray-600 px-4 py-2 text-left">Subkegiatan</th>
                                     @for ($tw = 1; $tw <= 4; $tw++)
                                         <th class="border dark:border-gray-600 px-4 py-2 text-center" colspan="3">TW {{ $tw }}</th>
                                     @endfor

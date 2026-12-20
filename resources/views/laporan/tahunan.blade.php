@@ -21,7 +21,7 @@
                         <table class="min-w-full border dark:border-gray-700 text-sm text-gray-700 dark:text-gray-300">
                             <thead>
                                 <tr class="bg-gray-100 dark:bg-gray-700">
-                                    <th class="border dark:border-gray-600 px-4 py-2 text-left">Sub Kegiatan</th>
+                                    <th class="border dark:border-gray-600 px-4 py-2 text-left">Subkegiatan</th>
                                     <th class="border dark:border-gray-600 px-4 py-2 text-right">Target Tahunan</th>
                                     <th class="border dark:border-gray-600 px-4 py-2 text-right">Realisasi Tahunan (TW terakhir terlapor)</th>
                                     <th class="border dark:border-gray-600 px-4 py-2 text-right">Capaian Tahunan</th>

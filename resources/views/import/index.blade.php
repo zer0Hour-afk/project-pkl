@@ -16,7 +16,7 @@
 
             <section class="rounded-2xl bg-white p-6 shadow-sm dark:bg-gray-800">
                 <h3 class="text-lg font-semibold">Impor CSV</h3>
-                <p class="mt-2 text-sm text-gray-600 dark:text-gray-300">Pilih satu jenis data per file. Impor dilakukan berurutan: tujuan, program, kegiatan, sub kegiatan, lalu target dan realisasi triwulan. Setiap tahap menampilkan pratinjau dan kesalahan sebelum penyimpanan.</p>
+                <p class="mt-2 text-sm text-gray-600 dark:text-gray-300">Pilih satu jenis data per file. Impor dilakukan berurutan: tujuan, program, kegiatan, subkegiatan, lalu target dan realisasi triwulan. Setiap tahap menampilkan pratinjau dan kesalahan sebelum penyimpanan.</p>
                 <form method="POST" action="{{ route('import.preview') }}" enctype="multipart/form-data" class="mt-5 grid gap-4 sm:grid-cols-[1fr_1.5fr_auto] sm:items-end">
                     @csrf
                     <label class="text-sm font-medium">Jenis data
@@ -90,6 +90,43 @@
                     <button class="min-h-11 rounded-lg bg-amber-700 px-5 py-2 font-semibold text-white hover:bg-amber-800">Unduh backup SQL</button>
                 </form>
                 <p class="mt-3 text-xs text-gray-600 dark:text-gray-400">Backup otomatis dan pemulihan satu-klik tidak diaktifkan. Uji pemulihan di database terpisah sebelum menggunakan backup untuk pemulihan produksi.</p>
+            </section>
+
+            <section class="rounded-2xl bg-white p-6 shadow-sm dark:bg-gray-800">
+                <h3 class="text-lg font-semibold">Pemantauan backup terjadwal</h3>
+                <p class="mt-2 text-sm text-gray-600 dark:text-gray-300">Backup otomatis dijalankan sesuai jadwal server. Status berikut menunjukkan hasil terakhir dan kegagalan yang perlu ditindaklanjuti.</p>
+                <div class="mt-4 overflow-x-auto">
+                    <table class="min-w-full text-left text-sm">
+                        <thead class="bg-gray-100 dark:bg-gray-700">
+                            <tr>
+                                <th class="px-3 py-2">Waktu mulai</th>
+                                <th class="px-3 py-2">Status</th>
+                                <th class="px-3 py-2">File</th>
+                                <th class="px-3 py-2">Ukuran</th>
+                                <th class="px-3 py-2">Kesalahan</th>
+                                <th class="px-3 py-2">Kesalahan notifikasi</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
+                            @forelse ($backupRuns as $run)
+                                <tr>
+                                    <td class="whitespace-nowrap px-3 py-3">{{ $run->started_at->locale('id')->translatedFormat('d F Y H:i') }}</td>
+                                    <td class="px-3 py-3">
+                                        <span class="rounded-full px-2 py-1 text-xs font-semibold {{ $run->status === 'success' ? 'bg-green-100 text-green-800 dark:bg-green-900/60 dark:text-green-200' : ($run->status === 'failed' ? 'bg-red-100 text-red-800 dark:bg-red-900/60 dark:text-red-200' : 'bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200') }}">
+                                            {{ $run->status === 'success' ? 'Berhasil' : ($run->status === 'failed' ? 'Gagal' : 'Berjalan') }}
+                                        </span>
+                                    </td>
+                                    <td class="max-w-xs break-all px-3 py-3">{{ $run->file_name ?? '-' }}</td>
+                                    <td class="whitespace-nowrap px-3 py-3">{{ $run->size_bytes === null ? '-' : number_format($run->size_bytes / 1024, 1, ',', '.') . ' KB' }}</td>
+                                    <td class="max-w-md break-words px-3 py-3 text-red-700 dark:text-red-300">{{ $run->error ?? '-' }}</td>
+                                    <td class="max-w-md break-words px-3 py-3 text-red-700 dark:text-red-300">{{ $run->notification_error ?? '-' }}</td>
+                                </tr>
+                            @empty
+                                <tr><td colspan="6" class="px-3 py-6 text-center text-gray-500 dark:text-gray-400">Belum ada hasil backup terjadwal.</td></tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
             </section>
         </div>
     </div>

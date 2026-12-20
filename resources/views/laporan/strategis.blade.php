@@ -36,7 +36,7 @@
             @if ($data->isEmpty())
                 <div class="rounded-2xl border border-dashed border-gray-300 bg-white p-8 text-center text-gray-600 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300">
                     <h3 class="font-semibold text-gray-900 dark:text-white">Belum ada data untuk filter ini</h3>
-                    <p class="mt-1 text-sm">Pilih tahun atau tujuan lain, atau tambahkan data sub kegiatan pada periode tersebut.</p>
+                    <p class="mt-1 text-sm">Pilih tahun atau tujuan lain, atau tambahkan data subkegiatan pada periode tersebut.</p>
                 </div>
             @endif
 

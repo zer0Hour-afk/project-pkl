@@ -36,7 +36,7 @@ class LaporanController extends Controller
         return view('laporan.program', [...$period, 'data' => $data]);
     }
 
-    /** Laporan 2: capaian per triwulan per sub kegiatan (detail). */
+    /** Laporan 2: capaian per triwulan per subkegiatan (detail). */
     public function triwulan(Request $request): View
     {
         $period = $this->period($request);
@@ -48,7 +48,7 @@ class LaporanController extends Controller
         return view('laporan.triwulan', [...$period, 'subs' => $subs]);
     }
 
-    /** Laporan 3: target tahunan vs total realisasi setahun per sub kegiatan. */
+    /** Laporan 3: target tahunan vs total realisasi setahun per subkegiatan. */
     public function tahunan(Request $request): View
     {
         $period = $this->period($request);
@@ -116,7 +116,7 @@ class LaporanController extends Controller
         return view('laporan.esakip', [...$period, 'subs' => $subs]);
     }
 
-    /** Laporan 6: sub kegiatan dengan capaian tahunan di bawah target. */
+    /** Laporan 6: subkegiatan dengan capaian tahunan di bawah target. */
     public function belumMencapaiTarget(Request $request): View
     {
         $period = $this->period($request);
@@ -149,7 +149,7 @@ class LaporanController extends Controller
             'tahunan' => 'Target vs Realisasi Tahunan',
             'strategis' => 'Rekap Sasaran Strategis',
             'esakip' => 'Bahan E-SAKIP',
-            'belum-mencapai-target' => 'Sub Kegiatan Belum Mencapai Target',
+            'belum-mencapai-target' => 'Subkegiatan Belum Mencapai Target',
         ];
 
         abort_unless(array_key_exists($report, $titles), 404);
@@ -211,7 +211,7 @@ class LaporanController extends Controller
             ])->when($year !== null, fn (Builder $query) => $query->where('tahun', $year))
                 ->orderBy('kode')->get();
 
-            yield ['Kode Sub Kegiatan', 'Sub Kegiatan', 'Program', 'Kegiatan', 'Triwulan', 'Target', 'Realisasi', 'Capaian (%)'];
+            yield ['Kode Subkegiatan', 'Subkegiatan', 'Program', 'Kegiatan', 'Triwulan', 'Target', 'Realisasi', 'Capaian (%)'];
             foreach ($subs as $sub) {
                 for ($tw = 1; $tw <= 4; $tw++) {
                     $target = (float) ($sub->targetTriwulans->firstWhere('triwulan', $tw)->target ?? 0);
@@ -237,7 +237,7 @@ class LaporanController extends Controller
                 ->when($year !== null, fn (Builder $query) => $query->where('tahun', $year))
                 ->orderBy('kode')->get();
 
-            yield ['Kode Sub Kegiatan', 'Sub Kegiatan', 'Program', 'Tahun', 'Target Tahunan', 'Realisasi Tahunan', 'Capaian (%)'];
+            yield ['Kode Subkegiatan', 'Subkegiatan', 'Program', 'Tahun', 'Target Tahunan', 'Realisasi Tahunan', 'Capaian (%)'];
             foreach ($subs as $sub) {
                 $realisasiTahunan = $sub->realisasiTahunan();
                 $target = (float) $sub->target_tahunan;
@@ -262,7 +262,7 @@ class LaporanController extends Controller
                 ->when($year !== null, fn (Builder $query) => $query->where('tahun', $year))
                 ->orderBy('kode')->get();
 
-            yield ['Kode Sub Kegiatan', 'Sub Kegiatan', 'Program', 'Kegiatan', 'Tahun', 'Target Tahunan', 'Triwulan Terakhir Dilaporkan', 'Realisasi Tahunan', 'Capaian (%)'];
+            yield ['Kode Subkegiatan', 'Subkegiatan', 'Program', 'Kegiatan', 'Tahun', 'Target Tahunan', 'Triwulan Terakhir Dilaporkan', 'Realisasi Tahunan', 'Capaian (%)'];
             foreach ($subs as $sub) {
                 $terakhir = $sub->realisasiTriwulanTerakhir();
                 if ($terakhir === null || (float) $terakhir->realisasi >= (float) $sub->target_tahunan) {
@@ -323,7 +323,7 @@ class LaporanController extends Controller
         ])->when($year !== null, fn (Builder $query) => $query->where('tahun', $year))
             ->orderBy('kode')->get();
 
-        yield ['Kode Sub Kegiatan', 'Tujuan / Sasaran Strategis', 'Program', 'Kegiatan', 'Sub Kegiatan', 'Sasaran', 'Indikator', 'Satuan', 'Target Tahunan', 'Penanggung Jawab', 'Link Bukti Dukung', 'Triwulan', 'Target TW', 'Realisasi TW', 'Capaian (%)', 'Faktor Penghambat', 'Faktor Pendorong', 'Rekomendasi'];
+        yield ['Kode Subkegiatan', 'Tujuan / Sasaran Strategis', 'Program', 'Kegiatan', 'Subkegiatan', 'Sasaran', 'Indikator', 'Satuan', 'Target Tahunan', 'Penanggung Jawab', 'Link Bukti Dukung', 'Triwulan', 'Target TW', 'Realisasi TW', 'Capaian (%)', 'Faktor Penghambat', 'Faktor Pendorong', 'Rekomendasi'];
         foreach ($subs as $sub) {
             for ($tw = 1; $tw <= 4; $tw++) {
                 $target = (float) ($sub->targetTriwulans->firstWhere('triwulan', $tw)->target ?? 0);
@@ -398,7 +398,7 @@ class LaporanController extends Controller
         return $year === null ? $query : $query->where('tahun', $year);
     }
 
-    /** Ubah koleksi kegiatan -> koleksi datar sub kegiatan. */
+    /** Ubah koleksi kegiatan -> koleksi datar subkegiatan. */
     private function flattenSub(Collection $kegiatans): Collection
     {
         $out = collect();
@@ -408,7 +408,7 @@ class LaporanController extends Controller
         return $out;
     }
 
-    /** Agregasi target/realisasi/capaian TW 1-4 dari sekumpulan sub kegiatan. */
+    /** Agregasi target/realisasi/capaian TW 1-4 dari sekumpulan subkegiatan. */
     private function agregat(Collection $subs): array
     {
         $rows = [];

@@ -1,6 +1,6 @@
 # SIREMON
 
-SIREMON adalah **Sistem Informasi Rekapitulasi dan Monitoring** untuk mengelola data tujuan, program, kegiatan, sub kegiatan, target dan realisasi triwulanan, serta laporan.
+SIREMON adalah **Sistem Informasi Rekapitulasi dan Monitoring** untuk mengelola data tujuan, program, kegiatan, subkegiatan, target dan realisasi triwulanan, serta laporan.
 
 ## Kebutuhan
 
@@ -57,7 +57,7 @@ Pembatasan peran ditegakkan pada route server. Riwayat perubahan dapat dilihat o
 
 Admin dapat menutup atau membuka periode tahun-triwulan dari halaman **Triwulan**. Operator melihat pemberitahuan; isian triwulan yang ditutup hanya-baca dan server mengabaikan perubahan untuk periode tersebut. Admin tetap dapat melakukan koreksi. Aksi penguncian tercatat di Riwayat Perubahan.
 
-Realisasi tahunan memakai nilai dari triwulan dengan nomor tertinggi yang sudah dilaporkan, bukan menjumlahkan realisasi antartriwulan. Data tanpa `reported_at` tidak dihitung sebagai laporan. Dashboard juga menampilkan cakupan pelaporan agar rata-rata yang hanya berasal dari sebagian sub kegiatan terlihat konteksnya. Laporan **Belum Mencapai Target** membandingkan nilai tahunan terakhir yang dilaporkan dengan target tahunan; sub kegiatan yang belum melapor tidak dianggap bernilai nol.
+Realisasi tahunan memakai nilai dari triwulan dengan nomor tertinggi yang sudah dilaporkan, bukan menjumlahkan realisasi antartriwulan. Data tanpa `reported_at` tidak dihitung sebagai laporan. Dashboard juga menampilkan cakupan pelaporan agar rata-rata yang hanya berasal dari sebagian subkegiatan terlihat konteksnya. Laporan **Belum Mencapai Target** membandingkan nilai tahunan terakhir yang dilaporkan dengan target tahunan; subkegiatan yang belum melapor tidak dianggap bernilai nol.
 
 Kode data awal menggunakan pola `SIREMON-2026-...`; segmen `PILOT` pada kode lama dihapus melalui migrasi tanpa mengubah relasi antar data.
 
@@ -70,16 +70,16 @@ Impor dilakukan per jenis data dengan urutan berikut, karena setiap file membutu
 1. Tujuan
 2. Program (membutuhkan `tujuan_kode`)
 3. Kegiatan (membutuhkan `program_kode`)
-4. Sub kegiatan (membutuhkan `kegiatan_kode`)
+4. Subkegiatan (membutuhkan `kegiatan_kode`)
 5. Target dan realisasi triwulan (membutuhkan `sub_kegiatan_kode` dan `tahun`)
 
 Unggah file untuk melihat pratinjau dan validasi, kemudian pilih terapkan untuk menyimpan. Data pada satu file diproses dalam satu transaksi; kesalahan akan membatalkan seluruh impor file tersebut. Kode yang sudah ada akan diperbarui.
 
-Template sub kegiatan menyediakan kolom tambahan `penanggung_jawab` dan `link_bukti_dukung`. Template triwulan menyediakan `faktor_penghambat`, `faktor_pendorong`, dan `rekomendasi`. File dengan header template lama tetap dapat diimpor; kolom tambahan yang tidak disertakan tidak akan menghapus nilai yang sudah tersimpan.
+Template subkegiatan menyediakan kolom tambahan `penanggung_jawab` dan `link_bukti_dukung`. Template triwulan menyediakan `faktor_penghambat`, `faktor_pendorong`, dan `rekomendasi`. File dengan header template lama tetap dapat diimpor; kolom tambahan yang tidak disertakan tidak akan menghapus nilai yang sudah tersimpan.
 
 Kolom target wajib berisi angka. Nilai `N/A` pada kolom angka dan galat spreadsheet seperti `#VALUE!` ditolak saat pratinjau. Kolom realisasi boleh kosong untuk menandai bahwa periode belum dilaporkan.
 
-Isian faktor dan rekomendasi dapat dilengkapi pada form triwulan. Penanggung jawab dan tautan bukti dukung diisi pada form sub kegiatan. Laporan **Bahan E-SAKIP** menyajikan isian tersebut per triwulan; tautan bukti dapat dibuka dari laporan.
+Isian faktor dan rekomendasi dapat dilengkapi pada form triwulan. Penanggung jawab dan tautan bukti dukung diisi pada form subkegiatan. Laporan **Bahan E-SAKIP** menyajikan isian tersebut per triwulan; tautan bukti dapat dibuka dari laporan.
 
 ## Backup dan pemulihan database
 
@@ -92,6 +92,10 @@ mysql -u USER -p NAMA_DATABASE < siremon-backup-TANGGAL-JAM.sql
 ```
 
 Dump berisi perintah untuk menghapus dan membuat ulang tabel yang dibackup. Pemulihan dapat mengganti data pada tabel dengan nama yang sama; uji terlebih dahulu pada database terpisah dan pastikan targetnya benar. Aplikasi belum menyediakan pemulihan satu-klik. Buat cadangan file aplikasi dan konfigurasi secara terpisah serta verifikasi backup sebelum mengandalkannya.
+
+Backup terjadwal dijalankan oleh scheduler Laravel pada pukul 02:00 dan disimpan di `storage/app/backups` secara bawaan. Jadwal, retensi, dan lokasi dapat diubah melalui `SIREMON_BACKUP_TIME`, `SIREMON_BACKUP_RETENTION`, dan `SIREMON_BACKUP_PATH`. Hasil backup tercatat di halaman **Impor dan Backup** serta Riwayat Perubahan. Jika backup gagal atau pengiriman notifikasi gagal, kesalahan ditampilkan pada pemantauan.
+
+Pengingat realisasi triwulan dijalankan setiap hari pada pukul 08:00. Pengingat dibuat H-3, H-1, pada jatuh tempo, dan setiap tujuh hari setelah terlambat. Notifikasi muncul dalam aplikasi dan dikirim melalui email kepada admin serta operator. Pengaturan dapat diubah melalui `SIREMON_REMINDER_TIME` dan `SIREMON_REMINDER_EMAIL_ENABLED`. Pengingat tidak dikirim untuk periode yang sudah ditutup.
 
 ## Pemeriksaan
 

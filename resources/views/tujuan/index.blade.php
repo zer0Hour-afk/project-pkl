@@ -62,7 +62,7 @@
                                             @else
                                                 <div class="mx-auto max-w-lg">
                                                     <h3 class="font-semibold text-gray-800 dark:text-gray-100">Belum ada data tujuan</h3>
-                                                    <p class="mt-1">Tujuan adalah data awal sebelum membuat program, kegiatan, dan sub kegiatan.</p>
+                                                    <p class="mt-1">Tujuan adalah data awal sebelum membuat program, kegiatan, dan subkegiatan.</p>
                                                     @if (auth()->user()->canManageData())
                                                         <a href="{{ route('tujuan.create') }}" class="mt-3 inline-flex min-h-10 items-center rounded-lg bg-blue-600 px-4 py-2 font-semibold text-white hover:bg-blue-700">Tambah tujuan pertama</a>
                                                     @endif

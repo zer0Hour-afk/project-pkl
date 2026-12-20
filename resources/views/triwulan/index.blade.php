@@ -68,7 +68,7 @@
                         <table class="min-w-full border dark:border-gray-700 text-sm text-gray-700 dark:text-gray-300">
                             <thead>
                                 <tr class="bg-gray-100 dark:bg-gray-700">
-                                    <th class="border dark:border-gray-600 px-4 py-2 text-left">Sub Kegiatan</th>
+                                    <th class="border dark:border-gray-600 px-4 py-2 text-left">Subkegiatan</th>
                                     @for ($tw = 1; $tw <= 4; $tw++)
                                         <th class="border dark:border-gray-600 px-4 py-2 text-center">TW {{ $tw }}</th>
                                     @endfor
@@ -112,9 +112,9 @@
                                     <tr>
                                         <td colspan="6" class="border dark:border-gray-600 px-4 py-6 text-center text-gray-500 dark:text-gray-400">
                                             <div class="mx-auto max-w-lg">
-                                                <h3 class="font-semibold text-gray-800 dark:text-gray-100">Belum ada sub kegiatan untuk diisi</h3>
-                                                <p class="mt-1">Buat tujuan, program, kegiatan, dan sub kegiatan terlebih dahulu. Setelah itu, target dan realisasi triwulan dapat diinput.</p>
-                                                <a href="{{ route('sub-kegiatan.index') }}" class="mt-3 inline-flex min-h-10 items-center rounded-lg border border-blue-300 px-4 py-2 font-semibold text-blue-700 hover:bg-blue-50 dark:border-blue-800 dark:text-blue-300 dark:hover:bg-gray-700">Buka data sub kegiatan</a>
+                                                <h3 class="font-semibold text-gray-800 dark:text-gray-100">Belum ada subkegiatan untuk diisi</h3>
+                                                <p class="mt-1">Buat tujuan, program, kegiatan, dan subkegiatan terlebih dahulu. Setelah itu, target dan realisasi triwulan dapat diinput.</p>
+                                                <a href="{{ route('sub-kegiatan.index') }}" class="mt-3 inline-flex min-h-10 items-center rounded-lg border border-blue-300 px-4 py-2 font-semibold text-blue-700 hover:bg-blue-50 dark:border-blue-800 dark:text-blue-300 dark:hover:bg-gray-700">Buka data subkegiatan</a>
                                             </div>
                                         </td>
                                     </tr>

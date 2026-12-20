@@ -24,11 +24,11 @@
                 @php
                     $menus = [
                         ['program', 'Rekap per Program', 'Target vs realisasi per triwulan yang diagregasi per program.'],
-                        ['triwulan', 'Capaian per Triwulan', 'Rincian capaian tiap sub kegiatan per triwulan.'],
+                        ['triwulan', 'Capaian per Triwulan', 'Rincian capaian tiap subkegiatan per triwulan.'],
                         ['tahunan', 'Target vs Realisasi Tahunan', 'Perbandingan target tahunan dengan realisasi triwulan terakhir yang dilaporkan.'],
                         ['strategis', 'Rekap per Sasaran Strategis', 'Agregasi capaian per tujuan/sasaran strategis.'],
                         ['esakip', 'Bahan E-SAKIP', 'Rekap format E-SAKIP triwulanan siap cetak.'],
-                        ['belum-mencapai-target', 'Belum Mencapai Target', 'Daftar sub kegiatan dengan realisasi terakhir di bawah target tahunan.'],
+                        ['belum-mencapai-target', 'Belum Mencapai Target', 'Daftar subkegiatan dengan realisasi terakhir di bawah target tahunan.'],
                     ];
                 @endphp
                 @foreach ($menus as [$slug, $judul, $deskripsi])

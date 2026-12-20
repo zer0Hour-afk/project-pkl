@@ -1,6 +1,6 @@
 <x-app-layout>
     <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 dark:text-gray-100 leading-tight">Tambah Sub Kegiatan</h2>
+        <h2 class="font-semibold text-xl text-gray-800 dark:text-gray-100 leading-tight">Tambah Subkegiatan</h2>
     </x-slot>
 
     <div class="py-6">
@@ -32,13 +32,13 @@
                     </div>
 
                     <div>
-                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">Nama Sub Kegiatan *</label>
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">Nama Subkegiatan *</label>
                         <input type="text" name="nama" value="{{ old('nama') }}" required class="mt-1 block w-full rounded border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-sm">
                         @error('nama') <p class="text-sm text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
                     </div>
 
                     <div>
-                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">Sasaran Sub Kegiatan</label>
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">Sasaran Subkegiatan</label>
                         <textarea name="sasaran" rows="2" class="mt-1 block w-full rounded border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-sm">{{ old('sasaran') }}</textarea>
                     </div>
 

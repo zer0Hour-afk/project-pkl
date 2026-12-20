@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\AuditLog;
+use App\Models\BackupRun;
 use App\Models\Kegiatan;
 use App\Models\Program;
 use App\Models\RealisasiTriwulan;
@@ -10,9 +11,11 @@ use App\Models\SubKegiatan;
 use App\Models\TargetTriwulan;
 use App\Models\Tujuan;
 use App\Models\User;
+use App\Notifications\QuarterlyReminderNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 class SiremonGovernanceTest extends TestCase
@@ -117,7 +120,7 @@ class SiremonGovernanceTest extends TestCase
             ->assertSee('ID')
             ->assertSee('Sebelum')
             ->assertSee('Sesudah')
-            ->assertDontSee('Id')
+            ->assertDontSee('>Id<', false)
             ->assertDontSee('Tersimpan')
             ->assertDontSee('Nilai');
     }
@@ -597,6 +600,81 @@ class SiremonGovernanceTest extends TestCase
         ]);
     }
 
+    public function test_scheduled_reminders_are_sent_to_admin_and_operator_without_duplicates(): void
+    {
+        Carbon::setTestNow('2026-04-07 08:00:00');
+        config(['mail.default' => 'array']);
+
+        try {
+            [$sub] = $this->createSubActivity(2026, 'Kegiatan pengingat terjadwal');
+            $admin = User::factory()->create(['role' => 'admin']);
+            $operator = User::factory()->create(['role' => 'operator']);
+
+            $this->artisan('siremon:send-reminders')->assertSuccessful();
+            $this->artisan('siremon:send-reminders')->assertSuccessful();
+            $this->assertDatabaseCount('notifications', 2);
+            $this->assertDatabaseHas('notifications', [
+                'notifiable_type' => User::class,
+                'notifiable_id' => $admin->id,
+                'type' => QuarterlyReminderNotification::class,
+            ]);
+            $this->assertDatabaseHas('notifications', [
+                'notifiable_type' => User::class,
+                'notifiable_id' => $operator->id,
+                'type' => QuarterlyReminderNotification::class,
+            ]);
+            $this->assertDatabaseHas('sub_kegiatans', ['id' => $sub->id]);
+        } finally {
+            Carbon::setTestNow();
+        }
+    }
+
+    public function test_database_notifications_are_visible_and_can_be_marked_read(): void
+    {
+        config(['mail.default' => 'array']);
+        $admin = User::factory()->create(['role' => 'admin']);
+        $dueDate = Carbon::create(2026, 4, 10);
+        $admin->notify(new QuarterlyReminderNotification(
+            2026,
+            1,
+            4,
+            $dueDate,
+            'h-3',
+            '2026-1-h-3',
+        ));
+
+        $this->actingAs($admin)
+            ->get(route('notifications.index'))
+            ->assertOk()
+            ->assertSee('Pengingat realisasi TW 1')
+            ->assertSee('4 subkegiatan belum dilaporkan');
+
+        $notification = $admin->notifications()->firstOrFail();
+        $this->post(route('notifications.read', $notification->id))
+            ->assertRedirect(route('triwulan.index'));
+        $this->assertNotNull($notification->fresh()->read_at);
+    }
+
+    public function test_scheduled_backup_failure_is_monitored_and_notifies_admin(): void
+    {
+        Notification::fake();
+        config(['siremon.backup.path' => storage_path('framework/testing/siremon-backups')]);
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $this->artisan('siremon:backup')->assertFailed();
+
+        $run = BackupRun::latest('started_at')->firstOrFail();
+        $this->assertSame('failed', $run->status);
+        $this->assertNotNull($run->error);
+        Notification::assertSentTo($admin, \App\Notifications\BackupStatusNotification::class);
+
+        $this->actingAs($admin)
+            ->get(route('import.index'))
+            ->assertOk()
+            ->assertSee('Pemantauan backup terjadwal')
+            ->assertSee('Gagal');
+    }
+
     public function test_csv_preview_blocks_unknown_parent_references(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);
@@ -644,7 +722,7 @@ class SiremonGovernanceTest extends TestCase
             $this->actingAs(User::factory()->create())
                 ->get(route('dashboard', ['tahun' => 2024, 'triwulan' => 1]))
                 ->assertOk()
-                ->assertSee('1 sub kegiatan belum menandai realisasi sebagai dilaporkan')
+                ->assertSee('1 subkegiatan belum menandai realisasi sebagai dilaporkan')
                 ->assertSee('Pemeriksaan data');
         } finally {
             Carbon::setTestNow();
@@ -704,7 +782,7 @@ class SiremonGovernanceTest extends TestCase
                 ->assertSee('Kode yang digunakan lebih dari sekali')
                 ->assertSee('SK-DUP')
                 ->assertSee('Target tahunan perlu ditinjau dengan target triwulan')
-                ->assertSee('Informasi sub kegiatan belum lengkap')
+                ->assertSee('Informasi subkegiatan belum lengkap')
                 ->assertSee('indikator, satuan');
         } finally {
             Carbon::setTestNow();
@@ -786,8 +864,8 @@ class SiremonGovernanceTest extends TestCase
 
         $this->get(route('triwulan.index'))
             ->assertOk()
-            ->assertSee('Belum ada sub kegiatan untuk diisi')
-            ->assertSee('Buka data sub kegiatan');
+            ->assertSee('Belum ada subkegiatan untuk diisi')
+            ->assertSee('Buka data subkegiatan');
     }
 
     public function test_admin_backup_is_unavailable_when_database_is_not_mysql(): void

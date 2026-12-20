@@ -13,7 +13,7 @@
 <x-app-layout>
     <x-slot name="header">
         <h2 class="font-semibold text-xl text-gray-800 dark:text-gray-100 leading-tight">
-            Laporan Sub Kegiatan Belum Mencapai Target
+            Laporan Subkegiatan Belum Mencapai Target
         </h2>
     </x-slot>
 
@@ -25,7 +25,7 @@
                 <a href="{{ route('laporan.index', ['tahun' => $reportYear]) }}" class="rounded bg-gray-200 dark:bg-gray-700 px-4 py-2 text-gray-700 dark:text-gray-200 hover:bg-gray-300 dark:hover:bg-gray-600">Kembali</a>
             </div>
             @include('laporan.partials.period-filter')
-            @include('laporan.partials.print-header', ['title' => 'Sub Kegiatan Belum Mencapai Target'])
+            @include('laporan.partials.print-header', ['title' => 'Subkegiatan Belum Mencapai Target'])
 
             <div class="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
                 Daftar ini membandingkan target tahunan dengan realisasi dari triwulan terakhir yang sudah dilaporkan. Data yang belum dilaporkan tidak dianggap bernilai nol.
@@ -36,7 +36,7 @@
                     <table class="min-w-full border text-sm text-gray-700 dark:border-gray-700 dark:text-gray-300">
                         <thead>
                             <tr class="bg-gray-100 dark:bg-gray-700">
-                                <th class="border px-3 py-2 text-left dark:border-gray-600">Sub Kegiatan</th>
+                                <th class="border px-3 py-2 text-left dark:border-gray-600">Subkegiatan</th>
                                 <th class="border px-3 py-2 text-left dark:border-gray-600">Program / Kegiatan</th>
                                 <th class="border px-3 py-2 text-center dark:border-gray-600">TW Terakhir</th>
                                 <th class="border px-3 py-2 text-right dark:border-gray-600">Target Tahunan</th>
@@ -62,7 +62,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="6" class="border px-4 py-6 text-center text-gray-500 dark:border-gray-600 dark:text-gray-400">Tidak ada sub kegiatan terlapor yang berada di bawah target untuk periode ini.</td>
+                                    <td colspan="6" class="border px-4 py-6 text-center text-gray-500 dark:border-gray-600 dark:text-gray-400">Tidak ada subkegiatan terlapor yang berada di bawah target untuk periode ini.</td>
                                 </tr>
                             @endforelse
                         </tbody>

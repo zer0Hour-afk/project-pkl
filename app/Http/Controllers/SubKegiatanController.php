@@ -55,7 +55,7 @@ class SubKegiatanController extends Controller
         SubKegiatan::create($validated);
 
         return redirect()->route('sub-kegiatan.index')
-            ->with('success', 'Data sub kegiatan berhasil ditambahkan.');
+            ->with('success', 'Data subkegiatan berhasil ditambahkan.');
     }
 
     public function edit(SubKegiatan $subKegiatan): View
@@ -83,7 +83,7 @@ class SubKegiatanController extends Controller
         $subKegiatan->update($validated);
 
         return redirect()->route('sub-kegiatan.index')
-            ->with('success', 'Data sub kegiatan berhasil diperbarui.');
+            ->with('success', 'Data subkegiatan berhasil diperbarui.');
     }
 
     public function destroy(SubKegiatan $subKegiatan): RedirectResponse
@@ -91,6 +91,6 @@ class SubKegiatanController extends Controller
         $subKegiatan->delete();
 
         return redirect()->route('sub-kegiatan.index')
-            ->with('success', 'Data sub kegiatan berhasil dihapus.');
+            ->with('success', 'Data subkegiatan berhasil dihapus.');
     }
 }
