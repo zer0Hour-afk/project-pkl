@@ -32,8 +32,9 @@ Route::middleware('auth')->group(function () {
         Route::get('/tahunan', [LaporanController::class, 'tahunan'])->name('tahunan');
         Route::get('/strategis', [LaporanController::class, 'strategis'])->name('strategis');
         Route::get('/esakip', [LaporanController::class, 'esakip'])->name('esakip');
+        Route::get('/belum-mencapai-target', [LaporanController::class, 'belumMencapaiTarget'])->name('belum-mencapai-target');
         Route::get('/{report}/ekspor', [LaporanController::class, 'export'])
-            ->whereIn('report', ['program', 'triwulan', 'tahunan', 'strategis', 'esakip'])
+            ->whereIn('report', ['program', 'triwulan', 'tahunan', 'strategis', 'esakip', 'belum-mencapai-target'])
             ->name('export');
     });
 
@@ -49,6 +50,12 @@ Route::middleware('auth')->group(function () {
 
         Route::get('/audit-log', [\App\Http\Controllers\AuditLogController::class, 'index'])->name('audit.index');
         Route::post('/backup/database', [\App\Http\Controllers\DatabaseBackupController::class, 'download'])->name('backup.download');
+        Route::post('/triwulan/{tahun}/{triwulan}/kunci', [TriwulanController::class, 'lock'])
+            ->where(['tahun' => '20[0-9]{2}|2100', 'triwulan' => '[1-4]'])
+            ->name('triwulan.lock');
+        Route::delete('/triwulan/{tahun}/{triwulan}/kunci', [TriwulanController::class, 'unlock'])
+            ->where(['tahun' => '20[0-9]{2}|2100', 'triwulan' => '[1-4]'])
+            ->name('triwulan.unlock');
 
         Route::get('/impor', [\App\Http\Controllers\CsvImportController::class, 'index'])->name('import.index');
         Route::get('/impor/template/{type}', [\App\Http\Controllers\CsvImportController::class, 'template'])

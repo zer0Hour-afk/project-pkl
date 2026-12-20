@@ -13,8 +13,57 @@
                 </div>
             @endif
 
+            @if ($periodLocks->isNotEmpty())
+                <div role="status" class="mb-4 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+                    <strong>Periode input ditutup:</strong>
+                    @foreach ($periodLocks as $lock)
+                        <span class="inline-block">{{ $lock->tahun }} TW {{ ['I', 'II', 'III', 'IV'][$lock->triwulan - 1] }}@if (!$loop->last),@endif</span>
+                    @endforeach
+                </div>
+            @endif
+
+            @if (auth()->user()->isAdmin())
+                <section class="mb-4 rounded-lg bg-white p-5 shadow-sm dark:bg-gray-800">
+                    <h3 class="font-semibold text-gray-800 dark:text-gray-100">Penguncian Periode Triwulan</h3>
+                    <p class="mt-1 text-sm text-gray-600 dark:text-gray-300">Operator tidak dapat mengubah target dan realisasi pada periode yang ditutup. Admin tetap dapat melakukan koreksi.</p>
+                    <div class="mt-4 space-y-4">
+                        @foreach ($years as $year)
+                            <div>
+                                <h4 class="mb-2 text-sm font-semibold text-gray-700 dark:text-gray-200">Tahun {{ $year }}</h4>
+                                <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                                    @for ($tw = 1; $tw <= 4; $tw++)
+                                        @php $lock = $periodLocks->get($year . '-' . $tw); @endphp
+                                        <div class="flex items-center justify-between gap-2 rounded-lg border border-gray-200 p-3 dark:border-gray-700">
+                                            <span class="text-sm font-medium">TW {{ ['I', 'II', 'III', 'IV'][$tw - 1] }}</span>
+                                            @if ($lock)
+                                                <form method="POST" action="{{ route('triwulan.unlock', ['tahun' => $year, 'triwulan' => $tw]) }}">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button class="min-h-9 rounded bg-emerald-700 px-3 py-1 text-xs font-semibold text-white hover:bg-emerald-800">Buka periode</button>
+                                                </form>
+                                            @else
+                                                <form method="POST" action="{{ route('triwulan.lock', ['tahun' => $year, 'triwulan' => $tw]) }}">
+                                                    @csrf
+                                                    <button class="min-h-9 rounded bg-amber-700 px-3 py-1 text-xs font-semibold text-white hover:bg-amber-800">Tutup periode</button>
+                                                </form>
+                                            @endif
+                                        </div>
+                                    @endfor
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                </section>
+            @endif
+
             <div class="bg-white dark:bg-gray-800 overflow-hidden shadow-sm sm:rounded-lg">
                 <div class="p-6">
+                    <div class="mb-4 flex flex-wrap gap-3 text-xs text-gray-600 dark:text-gray-300" aria-label="Legenda status capaian">
+                        <span class="inline-flex items-center gap-1"><span class="h-2.5 w-2.5 rounded-full bg-green-600"></span>100% atau lebih</span>
+                        <span class="inline-flex items-center gap-1"><span class="h-2.5 w-2.5 rounded-full bg-yellow-500"></span>75% sampai kurang dari 100%</span>
+                        <span class="inline-flex items-center gap-1"><span class="h-2.5 w-2.5 rounded-full bg-red-600"></span>Di bawah 75%</span>
+                        <span class="inline-flex items-center gap-1"><span class="h-2.5 w-2.5 rounded-full bg-gray-400"></span>Belum ada data</span>
+                    </div>
                     <div class="overflow-x-auto">
                         <table class="min-w-full border dark:border-gray-700 text-sm text-gray-700 dark:text-gray-300">
                             <thead>
@@ -34,14 +83,20 @@
                                             <div class="text-xs text-gray-500 dark:text-gray-400">{{ $s->kegiatan->program->nama ?? '' }}</div>
                                         </td>
                                         @for ($tw = 1; $tw <= 4; $tw++)
-                                            @php $c = $s->capaian($tw); @endphp
+                                            @php
+                                                $c = $s->capaian($tw);
+                                                $periodLock = $periodLocks->get($s->tahun . '-' . $tw);
+                                            @endphp
                                             <td class="border dark:border-gray-600 px-4 py-2 text-center whitespace-nowrap">
                                                 @if ($c === null)
-                                                    <span class="text-gray-400 dark:text-gray-500">-</span>
+                                                    <span class="text-gray-500 dark:text-gray-400">Belum ada data</span>
                                                 @else
                                                     <span class="font-semibold {{ $c >= 100 ? 'text-green-700 dark:text-green-400' : ($c >= 75 ? 'text-yellow-700 dark:text-yellow-400' : 'text-red-700 dark:text-red-400') }}">
                                                         {{ number_format($c, 2, ',', '.') }}%
                                                     </span>
+                                                @endif
+                                                @if ($periodLock)
+                                                    <span class="mt-1 block text-xs font-semibold text-amber-700 dark:text-amber-300">Periode ditutup</span>
                                                 @endif
                                             </td>
                                         @endfor

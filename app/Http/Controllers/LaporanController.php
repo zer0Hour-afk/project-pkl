@@ -58,12 +58,14 @@ class LaporanController extends Controller
             ->orderBy('kode')->get();
 
         $data = $subs->map(function ($s) {
-            $total = (float) $s->realisasiTriwulans->sum('realisasi');
+            $realisasiTahunan = $s->realisasiTahunan();
             $target = (float) $s->target_tahunan;
             return [
                 'sub' => $s,
-                'total_realisasi' => $total,
-                'capaian' => $target > 0 ? round($total / $target * 100, 2) : null,
+                'total_realisasi' => $realisasiTahunan,
+                'capaian' => $target > 0 && $realisasiTahunan !== null
+                    ? round($realisasiTahunan / $target * 100, 2)
+                    : null,
             ];
         });
 
@@ -114,6 +116,31 @@ class LaporanController extends Controller
         return view('laporan.esakip', [...$period, 'subs' => $subs]);
     }
 
+    /** Laporan 6: sub kegiatan dengan capaian tahunan di bawah target. */
+    public function belumMencapaiTarget(Request $request): View
+    {
+        $period = $this->period($request);
+        $subs = SubKegiatan::with(['kegiatan.program', 'realisasiTriwulans'])
+            ->where('target_tahunan', '>', 0)
+            ->when($period['selectedYear'] !== null, fn (Builder $query) => $query->where('tahun', $period['selectedYear']))
+            ->orderBy('kode')->get()
+            ->map(function (SubKegiatan $sub) {
+                $terakhir = $sub->realisasiTriwulanTerakhir();
+                return [
+                    'sub' => $sub,
+                    'triwulan' => $terakhir?->triwulan,
+                    'realisasi' => $terakhir === null ? null : (float) $terakhir->realisasi,
+                    'capaian' => $terakhir === null
+                        ? null
+                        : round((float) $terakhir->realisasi / (float) $sub->target_tahunan * 100, 2),
+                ];
+            })
+            ->filter(fn (array $row) => $row['realisasi'] !== null && $row['realisasi'] < (float) $row['sub']->target_tahunan)
+            ->values();
+
+        return view('laporan.belum-mencapai-target', [...$period, 'data' => $subs]);
+    }
+
     public function export(Request $request, string $report): StreamedResponse
     {
         $titles = [
@@ -122,6 +149,7 @@ class LaporanController extends Controller
             'tahunan' => 'Target vs Realisasi Tahunan',
             'strategis' => 'Rekap Sasaran Strategis',
             'esakip' => 'Bahan E-SAKIP',
+            'belum-mencapai-target' => 'Sub Kegiatan Belum Mencapai Target',
         ];
 
         abort_unless(array_key_exists($report, $titles), 404);
@@ -209,17 +237,49 @@ class LaporanController extends Controller
                 ->when($year !== null, fn (Builder $query) => $query->where('tahun', $year))
                 ->orderBy('kode')->get();
 
-            yield ['Kode Sub Kegiatan', 'Sub Kegiatan', 'Program', 'Tahun', 'Target Tahunan', 'Total Realisasi', 'Capaian (%)'];
+            yield ['Kode Sub Kegiatan', 'Sub Kegiatan', 'Program', 'Tahun', 'Target Tahunan', 'Realisasi Tahunan', 'Capaian (%)'];
             foreach ($subs as $sub) {
-                $total = (float) $sub->realisasiTriwulans->sum('realisasi');
+                $realisasiTahunan = $sub->realisasiTahunan();
                 $target = (float) $sub->target_tahunan;
                 yield [
                     $sub->kode ?? '-', $sub->nama,
                     $sub->kegiatan->program->nama ?? '-',
                     $sub->tahun ?? '-',
                     $this->decimal($target),
-                    $this->decimal($total),
-                    $target > 0 ? $this->decimal(round($total / $target * 100, 2)) : '-',
+                    $realisasiTahunan === null ? '' : $this->decimal($realisasiTahunan),
+                    $target > 0 && $realisasiTahunan !== null
+                        ? $this->decimal(round($realisasiTahunan / $target * 100, 2))
+                        : '-',
+                ];
+            }
+
+            return;
+        }
+
+        if ($report === 'belum-mencapai-target') {
+            $subs = SubKegiatan::with(['kegiatan.program', 'realisasiTriwulans'])
+                ->where('target_tahunan', '>', 0)
+                ->when($year !== null, fn (Builder $query) => $query->where('tahun', $year))
+                ->orderBy('kode')->get();
+
+            yield ['Kode Sub Kegiatan', 'Sub Kegiatan', 'Program', 'Kegiatan', 'Tahun', 'Target Tahunan', 'Triwulan Terakhir Dilaporkan', 'Realisasi Tahunan', 'Capaian (%)'];
+            foreach ($subs as $sub) {
+                $terakhir = $sub->realisasiTriwulanTerakhir();
+                if ($terakhir === null || (float) $terakhir->realisasi >= (float) $sub->target_tahunan) {
+                    continue;
+                }
+
+                $realisasi = (float) $terakhir->realisasi;
+                yield [
+                    $sub->kode ?? '-',
+                    $sub->nama,
+                    $sub->kegiatan->program->nama ?? '-',
+                    $sub->kegiatan->nama ?? '-',
+                    $sub->tahun ?? '-',
+                    $this->decimal((float) $sub->target_tahunan),
+                    'TW ' . $terakhir->triwulan,
+                    $this->decimal($realisasi),
+                    $this->decimal(round($realisasi / (float) $sub->target_tahunan * 100, 2)),
                 ];
             }
 
@@ -263,11 +323,11 @@ class LaporanController extends Controller
         ])->when($year !== null, fn (Builder $query) => $query->where('tahun', $year))
             ->orderBy('kode')->get();
 
-        yield ['Kode Sub Kegiatan', 'Tujuan / Sasaran Strategis', 'Program', 'Kegiatan', 'Sub Kegiatan', 'Sasaran', 'Indikator', 'Satuan', 'Target Tahunan', 'Triwulan', 'Target TW', 'Realisasi TW', 'Capaian (%)'];
+        yield ['Kode Sub Kegiatan', 'Tujuan / Sasaran Strategis', 'Program', 'Kegiatan', 'Sub Kegiatan', 'Sasaran', 'Indikator', 'Satuan', 'Target Tahunan', 'Penanggung Jawab', 'Link Bukti Dukung', 'Triwulan', 'Target TW', 'Realisasi TW', 'Capaian (%)', 'Faktor Penghambat', 'Faktor Pendorong', 'Rekomendasi'];
         foreach ($subs as $sub) {
             for ($tw = 1; $tw <= 4; $tw++) {
                 $target = (float) ($sub->targetTriwulans->firstWhere('triwulan', $tw)->target ?? 0);
-                $realisasi = (float) ($sub->realisasiTriwulans->firstWhere('triwulan', $tw)->realisasi ?? 0);
+                $realisasi = $sub->realisasiTriwulans->firstWhere('triwulan', $tw);
                 $capaian = $sub->capaian($tw);
                 yield [
                     $sub->kode ?? '-',
@@ -277,8 +337,14 @@ class LaporanController extends Controller
                     $sub->nama, $sub->sasaran ?? '-', $sub->indikator ?? '-',
                     $sub->satuan ?? '-',
                     $this->decimal((float) $sub->target_tahunan),
-                    'TW ' . $tw, $this->decimal($target), $this->decimal($realisasi),
+                    $sub->penanggung_jawab ?? '',
+                    $sub->link_bukti_dukung ?? '',
+                    'TW ' . $tw, $this->decimal($target),
+                    $realisasi?->reported_at ? $this->decimal((float) $realisasi->realisasi) : '',
                     $capaian === null ? '-' : $this->decimal($capaian),
+                    $realisasi?->faktor_penghambat ?? '',
+                    $realisasi?->faktor_pendorong ?? '',
+                    $realisasi?->rekomendasi ?? '',
                 ];
             }
         }

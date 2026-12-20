@@ -38,13 +38,17 @@ class CsvImportController extends Controller
         ],
         'sub_kegiatan' => [
             'label' => 'Sub kegiatan',
-            'headers' => ['kode', 'nama', 'kegiatan_kode', 'sasaran', 'indikator', 'satuan', 'target_tahunan', 'tahun'],
-            'rules' => ['kode' => 'required|string|max:50', 'nama' => 'required|string|max:255', 'kegiatan_kode' => 'required|string|max:50', 'sasaran' => 'nullable|string', 'indikator' => 'nullable|string|max:255', 'satuan' => 'nullable|string|max:50', 'target_tahunan' => 'nullable|numeric|min:0', 'tahun' => 'nullable|integer|between:2000,2100'],
+            'headers' => ['kode', 'nama', 'kegiatan_kode', 'sasaran', 'indikator', 'satuan', 'target_tahunan', 'tahun', 'penanggung_jawab', 'link_bukti_dukung'],
+            'legacy_headers' => ['kode', 'nama', 'kegiatan_kode', 'sasaran', 'indikator', 'satuan', 'target_tahunan', 'tahun'],
+            'optional_fields' => ['penanggung_jawab', 'link_bukti_dukung'],
+            'rules' => ['kode' => 'required|string|max:50', 'nama' => 'required|string|max:255', 'kegiatan_kode' => 'required|string|max:50', 'sasaran' => 'nullable|string', 'indikator' => 'nullable|string|max:255', 'satuan' => 'nullable|string|max:50', 'target_tahunan' => 'required|numeric|min:0', 'tahun' => 'nullable|integer|between:2000,2100', 'penanggung_jawab' => 'nullable|string|max:255', 'link_bukti_dukung' => 'nullable|url:http,https|max:2048'],
         ],
         'triwulan' => [
             'label' => 'Target dan realisasi triwulan',
-            'headers' => ['sub_kegiatan_kode', 'tahun', 'triwulan', 'target', 'realisasi', 'keterangan'],
-            'rules' => ['sub_kegiatan_kode' => 'required|string|max:50', 'tahun' => 'required|integer|between:2000,2100', 'triwulan' => 'required|integer|between:1,4', 'target' => 'nullable|numeric|min:0', 'realisasi' => 'nullable|numeric|min:0', 'keterangan' => 'nullable|string|max:255'],
+            'headers' => ['sub_kegiatan_kode', 'tahun', 'triwulan', 'target', 'realisasi', 'keterangan', 'faktor_penghambat', 'faktor_pendorong', 'rekomendasi'],
+            'legacy_headers' => ['sub_kegiatan_kode', 'tahun', 'triwulan', 'target', 'realisasi', 'keterangan'],
+            'optional_fields' => ['faktor_penghambat', 'faktor_pendorong', 'rekomendasi'],
+            'rules' => ['sub_kegiatan_kode' => 'required|string|max:50', 'tahun' => 'required|integer|between:2000,2100', 'triwulan' => 'required|integer|between:1,4', 'target' => 'required|numeric|min:0', 'realisasi' => 'nullable|numeric|min:0', 'keterangan' => 'nullable|string|max:255', 'faktor_penghambat' => 'nullable|string|max:10000', 'faktor_pendorong' => 'nullable|string|max:10000', 'rekomendasi' => 'nullable|string|max:10000'],
         ],
     ];
 
@@ -102,7 +106,11 @@ class CsvImportController extends Controller
             $headers[0] = preg_replace('/^\xEF\xBB\xBF/', '', (string) $headers[0]);
             $headers = array_map(fn ($header) => strtolower(trim((string) $header)), $headers);
 
-            if ($headers !== $schema['headers']) {
+            $acceptedHeaders = [$schema['headers']];
+            if (isset($schema['legacy_headers'])) {
+                $acceptedHeaders[] = $schema['legacy_headers'];
+            }
+            if (! in_array($headers, $acceptedHeaders, true)) {
                 return back()->withErrors([
                     'file' => 'Header tidak sesuai. Urutan kolom yang diperlukan: ' . implode(', ', $schema['headers']) . '.',
                 ]);
@@ -127,7 +135,33 @@ class CsvImportController extends Controller
                 }
 
                 $row = array_combine($headers, array_map(fn ($value) => trim((string) $value), $values));
-                $validator = Validator::make($row, $schema['rules']);
+                foreach ($schema['optional_fields'] ?? [] as $field) {
+                    if (array_key_exists($field, $row) && $row[$field] === '') {
+                        $row[$field] = null;
+                    }
+                }
+                $hasSpreadsheetError = false;
+                foreach ($row as $field => $value) {
+                    if (is_string($value) && preg_match('/^#(?:VALUE!|N\/A|REF!|DIV\/0!|NAME\?|NUM!|NULL!)$/i', trim($value))) {
+                        $errors[] = "Baris {$line}: kolom {$field} berisi galat spreadsheet {$value}.";
+                        $hasSpreadsheetError = true;
+                    } elseif (in_array($field, ['target', 'target_tahunan', 'realisasi'], true)
+                        && strtoupper(trim((string) $value)) === 'N/A') {
+                        $errors[] = "Baris {$line}: kolom {$field} berisi N/A, bukan angka yang valid.";
+                        $hasSpreadsheetError = true;
+                    }
+                }
+                if ($hasSpreadsheetError) {
+                    continue;
+                }
+
+                $validator = Validator::make($row, $schema['rules'], [
+                    'target.required' => 'Kolom target wajib diisi dengan angka.',
+                    'target.numeric' => 'Kolom target harus berisi angka yang valid.',
+                    'target_tahunan.required' => 'Kolom target_tahunan wajib diisi dengan angka.',
+                    'target_tahunan.numeric' => 'Kolom target_tahunan harus berisi angka yang valid.',
+                    'realisasi.numeric' => 'Kolom realisasi harus berupa angka atau dikosongkan jika belum dilaporkan.',
+                ]);
                 foreach ($validator->errors()->all() as $message) {
                     $errors[] = "Baris {$line}: {$message}";
                 }
@@ -275,14 +309,20 @@ class CsvImportController extends Controller
         }
         if ($type === 'sub_kegiatan') {
             $parent = Kegiatan::where('kode', $row['kegiatan_kode'])->sole();
+            $attributes = [
+                'kegiatan_id' => $parent->id, 'nama' => $row['nama'],
+                'sasaran' => $row['sasaran'] ?: null, 'indikator' => $row['indikator'] ?: null,
+                'satuan' => $row['satuan'] ?: null, 'target_tahunan' => $row['target_tahunan'] ?: 0,
+                'tahun' => $row['tahun'] ?: null,
+            ];
+            foreach (['penanggung_jawab', 'link_bukti_dukung'] as $field) {
+                if (array_key_exists($field, $row)) {
+                    $attributes[$field] = $row[$field] ?: null;
+                }
+            }
             SubKegiatan::updateOrCreate(
                 ['kode' => $row['kode']],
-                [
-                    'kegiatan_id' => $parent->id, 'nama' => $row['nama'],
-                    'sasaran' => $row['sasaran'] ?: null, 'indikator' => $row['indikator'] ?: null,
-                    'satuan' => $row['satuan'] ?: null, 'target_tahunan' => $row['target_tahunan'] ?: 0,
-                    'tahun' => $row['tahun'] ?: null,
-                ],
+                $attributes,
             );
             return;
         }
@@ -291,10 +331,16 @@ class CsvImportController extends Controller
         $keys = ['sub_kegiatan_id' => $sub->id, 'triwulan' => (int) $row['triwulan']];
         TargetTriwulan::updateOrCreate($keys, ['target' => $row['target'] === '' ? 0 : $row['target']]);
         $reportedAt = $row['realisasi'] !== '' || $row['keterangan'] !== '' ? now() : null;
-        RealisasiTriwulan::updateOrCreate($keys, [
+        $attributes = [
             'realisasi' => $row['realisasi'] === '' ? 0 : $row['realisasi'],
             'keterangan' => $row['keterangan'] ?: null,
             'reported_at' => $reportedAt,
-        ]);
+        ];
+        foreach (['faktor_penghambat', 'faktor_pendorong', 'rekomendasi'] as $field) {
+            if (array_key_exists($field, $row)) {
+                $attributes[$field] = $row[$field] ?: null;
+            }
+        }
+        RealisasiTriwulan::updateOrCreate($keys, $attributes);
     }
 }

@@ -141,6 +141,69 @@ class SiremonGovernanceTest extends TestCase
         $this->assertStringNotContainsString('Sub 2025', $response->streamedContent());
     }
 
+    public function test_annual_realization_uses_the_last_reported_quarter_not_a_sum(): void
+    {
+        [$sub] = $this->createSubActivity(2026, 'Kegiatan realisasi tahunan', 100);
+        [$subNoData] = $this->createSubActivity(2026, 'Kegiatan tahunan belum dilaporkan', 100);
+        foreach ([1 => 12, 2 => 20, 3 => 52.14, 4 => 88] as $quarter => $value) {
+            RealisasiTriwulan::create([
+                'sub_kegiatan_id' => $sub->id,
+                'triwulan' => $quarter,
+                'realisasi' => $value,
+                'reported_at' => $quarter === 4 ? null : now(),
+            ]);
+        }
+
+        $this->assertSame(52.14, $sub->fresh()->realisasiTahunan());
+        $this->assertNull($subNoData->realisasiTahunan());
+        $this->actingAs(User::factory()->create(['role' => 'pimpinan']))
+            ->get(route('laporan.tahunan', ['tahun' => 2026]))
+            ->assertOk()
+            ->assertSee('52,14')
+            ->assertSee('Belum ada data')
+            ->assertDontSee('172,14');
+
+        $csv = $this->get(route('laporan.export', ['report' => 'tahunan', 'tahun' => 2026]));
+        $csv->assertOk()->assertDownload();
+        $this->assertStringContainsString('52,14', $csv->streamedContent());
+        $this->assertStringNotContainsString('172,14', $csv->streamedContent());
+    }
+
+    public function test_below_target_report_uses_last_reported_value_and_supports_csv_export(): void
+    {
+        [$below] = $this->createSubActivity(2026, 'Kegiatan di bawah target', 100);
+        [$met] = $this->createSubActivity(2026, 'Kegiatan mencapai target', 100);
+        [$unreported] = $this->createSubActivity(2026, 'Kegiatan belum dilaporkan', 100);
+
+        foreach ([
+            [$below, 1, 25, now()],
+            [$below, 3, 52.14, now()],
+            [$below, 4, 90, null],
+            [$met, 4, 100, now()],
+        ] as [$sub, $quarter, $value, $reportedAt]) {
+            RealisasiTriwulan::create([
+                'sub_kegiatan_id' => $sub->id,
+                'triwulan' => $quarter,
+                'realisasi' => $value,
+                'reported_at' => $reportedAt,
+            ]);
+        }
+
+        $this->actingAs(User::factory()->create(['role' => 'pimpinan']))
+            ->get(route('laporan.belum-mencapai-target', ['tahun' => 2026]))
+            ->assertOk()
+            ->assertSee('Kegiatan di bawah target')
+            ->assertSee('52,14')
+            ->assertDontSee('Kegiatan mencapai target')
+            ->assertDontSee('Kegiatan belum dilaporkan');
+
+        $csv = $this->get(route('laporan.export', ['report' => 'belum-mencapai-target', 'tahun' => 2026]));
+        $csv->assertOk()->assertDownload();
+        $this->assertStringContainsString('TW 3', $csv->streamedContent());
+        $this->assertStringContainsString('52,14', $csv->streamedContent());
+        $this->assertStringNotContainsString('Kegiatan mencapai target', $csv->streamedContent());
+    }
+
     public function test_strategic_report_and_csv_export_share_the_selected_objective_filter(): void
     {
         [$subA] = $this->createSubActivity(2026, 'Kegiatan sasaran satu');
@@ -200,6 +263,203 @@ class SiremonGovernanceTest extends TestCase
         $this->assertDatabaseHas('tujuans', ['kode' => 'T-CSV', 'nama' => 'Tujuan CSV']);
     }
 
+    public function test_import_templates_include_reporting_fields_and_legacy_templates_remain_supported(): void
+    {
+        [$sub] = $this->createSubActivity(2026, 'Kegiatan uji kolom laporan');
+        $admin = User::factory()->create(['role' => 'admin']);
+        $this->actingAs($admin);
+
+        $subTemplate = $this->get(route('import.template', 'sub_kegiatan'));
+        $subTemplate->assertOk()->assertDownload();
+        $this->assertStringContainsString('penanggung_jawab', $subTemplate->streamedContent());
+        $this->assertStringContainsString('link_bukti_dukung', $subTemplate->streamedContent());
+
+        $quarterTemplate = $this->get(route('import.template', 'triwulan'));
+        $quarterTemplate->assertOk()->assertDownload();
+        $this->assertStringContainsString('faktor_penghambat', $quarterTemplate->streamedContent());
+        $this->assertStringContainsString('faktor_pendorong', $quarterTemplate->streamedContent());
+        $this->assertStringContainsString('rekomendasi', $quarterTemplate->streamedContent());
+
+        $this->post(route('import.preview'), [
+            'type' => 'sub_kegiatan',
+            'file' => UploadedFile::fake()->createWithContent(
+                'sub-kegiatan.csv',
+                "kode;nama;kegiatan_kode;sasaran;indikator;satuan;target_tahunan;tahun;penanggung_jawab;link_bukti_dukung\n"
+                . "SK-2026;Kegiatan uji kolom laporan;K-2026;;;;100;2026;Kepala Bidang;https://example.test/bukti\n",
+            ),
+        ])->assertRedirect(route('import.index'));
+        $this->post(route('import.apply'))->assertSessionHas('success');
+        $this->assertDatabaseHas('sub_kegiatans', [
+            'id' => $sub->id,
+            'penanggung_jawab' => 'Kepala Bidang',
+            'link_bukti_dukung' => 'https://example.test/bukti',
+        ]);
+
+        RealisasiTriwulan::create([
+            'sub_kegiatan_id' => $sub->id,
+            'triwulan' => 1,
+            'realisasi' => 5,
+            'faktor_penghambat' => 'Faktor lama tetap ada',
+            'faktor_pendorong' => 'Dukungan lama tetap ada',
+            'rekomendasi' => 'Rekomendasi lama tetap ada',
+        ]);
+        $this->post(route('import.preview'), [
+            'type' => 'triwulan',
+            'file' => UploadedFile::fake()->createWithContent(
+                'triwulan-lama.csv',
+                "sub_kegiatan_kode;tahun;triwulan;target;realisasi;keterangan\n"
+                . "SK-2026;2026;1;10;6;\n",
+            ),
+        ])->assertRedirect(route('import.index'));
+        $this->post(route('import.apply'))->assertSessionHas('success');
+        $this->assertDatabaseHas('realisasi_triwulans', [
+            'sub_kegiatan_id' => $sub->id,
+            'triwulan' => 1,
+            'faktor_penghambat' => 'Faktor lama tetap ada',
+            'faktor_pendorong' => 'Dukungan lama tetap ada',
+            'rekomendasi' => 'Rekomendasi lama tetap ada',
+        ]);
+
+        $this->post(route('import.preview'), [
+            'type' => 'triwulan',
+            'file' => UploadedFile::fake()->createWithContent(
+                'triwulan-baru.csv',
+                "sub_kegiatan_kode;tahun;triwulan;target;realisasi;keterangan;faktor_penghambat;faktor_pendorong;rekomendasi\n"
+                . "SK-2026;2026;1;10;7;;Anggaran terbatas;Koordinasi lintas sektor;Jadwalkan evaluasi\n",
+            ),
+        ])->assertRedirect(route('import.index'));
+        $this->post(route('import.apply'))->assertSessionHas('success');
+        $this->assertDatabaseHas('realisasi_triwulans', [
+            'sub_kegiatan_id' => $sub->id,
+            'triwulan' => 1,
+            'faktor_penghambat' => 'Anggaran terbatas',
+            'faktor_pendorong' => 'Koordinasi lintas sektor',
+            'rekomendasi' => 'Jadwalkan evaluasi',
+        ]);
+    }
+
+    public function test_subactivity_and_quarterly_forms_save_nullable_reporting_fields_to_audit_log(): void
+    {
+        [$sub] = $this->createSubActivity(2026, 'Kegiatan input laporan');
+        RealisasiTriwulan::create([
+            'sub_kegiatan_id' => $sub->id,
+            'triwulan' => 1,
+            'realisasi' => 0,
+            'faktor_penghambat' => 'Nilai penghambat sebelumnya',
+            'faktor_pendorong' => 'Nilai pendorong sebelumnya',
+            'rekomendasi' => 'Nilai rekomendasi sebelumnya',
+        ]);
+        $operator = User::factory()->create(['role' => 'operator']);
+        $this->actingAs($operator);
+
+        $this->get(route('sub-kegiatan.edit', $sub))->assertOk()
+            ->assertSee('Penanggung Jawab')
+            ->assertSee('Link Bukti Dukung');
+        $this->get(route('triwulan.edit', $sub))->assertOk()
+            ->assertSee('Faktor Penghambat')
+            ->assertSee('Faktor Pendorong')
+            ->assertSee('Rekomendasi');
+
+        $this->put(route('sub-kegiatan.update', $sub), [
+            'kegiatan_id' => $sub->kegiatan_id,
+            'kode' => $sub->kode,
+            'nama' => $sub->nama,
+            'tahun' => $sub->tahun,
+            'target_tahunan' => $sub->target_tahunan,
+            'link_bukti_dukung' => 'javascript:alert(1)',
+        ])->assertSessionHasErrors('link_bukti_dukung');
+
+        $this->put(route('sub-kegiatan.update', $sub), [
+            'kegiatan_id' => $sub->kegiatan_id,
+            'kode' => $sub->kode,
+            'nama' => $sub->nama,
+            'tahun' => $sub->tahun,
+            'target_tahunan' => $sub->target_tahunan,
+            'penanggung_jawab' => 'Kepala Bidang Pariwisata',
+            'link_bukti_dukung' => 'https://example.test/dokumen',
+        ])->assertRedirect(route('sub-kegiatan.index'));
+
+        $this->put(route('triwulan.update', $sub), [
+            'target' => [1 => 10, 2 => 10, 3 => 10, 4 => 10],
+            'realisasi' => [1 => 5, 2 => '', 3 => '', 4 => ''],
+            'keterangan' => [],
+            'faktor_penghambat' => [1 => 'Kendala koordinasi'],
+            'faktor_pendorong' => [1 => 'Dukungan mitra'],
+            'rekomendasi' => [1 => 'Koordinasi berkala'],
+        ])->assertRedirect(route('triwulan.index'));
+
+        $this->assertDatabaseHas('sub_kegiatans', [
+            'id' => $sub->id,
+            'penanggung_jawab' => 'Kepala Bidang Pariwisata',
+            'link_bukti_dukung' => 'https://example.test/dokumen',
+        ]);
+        $subLog = AuditLog::where('auditable_type', 'SubKegiatan')
+            ->where('auditable_id', $sub->id)
+            ->where('event', 'updated')
+            ->latest('id')
+            ->firstOrFail();
+        $this->assertSame('Kepala Bidang Pariwisata', $subLog->changes['penanggung_jawab']['after']);
+        $this->assertSame('https://example.test/dokumen', $subLog->changes['link_bukti_dukung']['after']);
+        $this->assertDatabaseHas('realisasi_triwulans', [
+            'sub_kegiatan_id' => $sub->id,
+            'triwulan' => 1,
+            'faktor_penghambat' => 'Kendala koordinasi',
+            'faktor_pendorong' => 'Dukungan mitra',
+            'rekomendasi' => 'Koordinasi berkala',
+        ]);
+        $log = AuditLog::where('auditable_type', 'RealisasiTriwulan')
+            ->where('auditable_id', $sub->realisasiTriwulans()->where('triwulan', 1)->value('id'))
+            ->where('event', 'updated')
+            ->latest('id')
+            ->firstOrFail();
+        $this->assertSame('Kendala koordinasi', $log->changes['faktor_penghambat']['after']);
+        $this->assertSame('Dukungan mitra', $log->changes['faktor_pendorong']['after']);
+        $this->assertSame('Koordinasi berkala', $log->changes['rekomendasi']['after']);
+    }
+
+    public function test_esakip_report_and_csv_export_include_reporting_details_and_clickable_evidence(): void
+    {
+        [$sub] = $this->createSubActivity(2026, 'Kegiatan laporan E-SAKIP');
+        $sub->update([
+            'penanggung_jawab' => 'Kepala Bidang',
+            'link_bukti_dukung' => 'https://example.test/bukti',
+        ]);
+        TargetTriwulan::create(['sub_kegiatan_id' => $sub->id, 'triwulan' => 1, 'target' => 10]);
+        RealisasiTriwulan::create([
+            'sub_kegiatan_id' => $sub->id,
+            'triwulan' => 1,
+            'realisasi' => 8,
+            'reported_at' => now(),
+            'faktor_penghambat' => 'Cuaca kurang mendukung',
+            'faktor_pendorong' => 'Dukungan masyarakat',
+            'rekomendasi' => 'Atur ulang jadwal kegiatan',
+        ]);
+        $this->actingAs(User::factory()->create(['role' => 'pimpinan']));
+
+        $this->get(route('laporan.esakip', ['tahun' => 2026]))
+            ->assertOk()
+            ->assertSee('Faktor Penghambat')
+            ->assertSee('Faktor Pendorong')
+            ->assertSee('Rekomendasi')
+            ->assertSee('Penanggung Jawab')
+            ->assertSee('Cuaca kurang mendukung')
+            ->assertSee('Dukungan masyarakat')
+            ->assertSee('Atur ulang jadwal kegiatan')
+            ->assertSee('Kepala Bidang')
+            ->assertSee('href="https://example.test/bukti"', false)
+            ->assertSee('Buka bukti');
+
+        $csv = $this->get(route('laporan.export', ['report' => 'esakip', 'tahun' => 2026]));
+        $csv->assertOk()->assertDownload();
+        $contents = $csv->streamedContent();
+        $this->assertStringContainsString('Faktor Penghambat', $contents);
+        $this->assertStringContainsString('Penanggung Jawab', $contents);
+        $this->assertStringContainsString('https://example.test/bukti', $contents);
+        $this->assertStringContainsString('Cuaca kurang mendukung', $contents);
+        $this->assertStringContainsString('Dukungan masyarakat', $contents);
+        $this->assertStringContainsString('Atur ulang jadwal kegiatan', $contents);
+    }
+
     public function test_csv_import_keeps_blank_realization_unreported(): void
     {
         [$sub] = $this->createSubActivity(2026, 'Kegiatan uji realisasi');
@@ -225,6 +485,116 @@ class SiremonGovernanceTest extends TestCase
         $this->assertNull($sub->realisasiTriwulans->firstWhere('triwulan', 2)->reported_at);
         $this->assertSame(50.0, $sub->capaian(1));
         $this->assertNull($sub->capaian(2));
+    }
+
+    public function test_csv_preview_rejects_empty_targets_na_and_spreadsheet_errors(): void
+    {
+        [$sub] = $this->createSubActivity(2026, 'Kegiatan validasi impor');
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
+
+        $this->post(route('import.preview'), [
+            'type' => 'triwulan',
+            'file' => UploadedFile::fake()->createWithContent(
+                'target-kosong.csv',
+                "sub_kegiatan_kode;tahun;triwulan;target;realisasi;keterangan\n"
+                . "SK-2026;2026;1;;;Belum dilaporkan\n",
+            ),
+        ])->assertRedirect(route('import.index'));
+        $this->get(route('import.index'))->assertSee('Kolom target wajib diisi dengan angka.');
+        $this->post(route('import.apply'))->assertSessionHasErrors('import');
+        $this->assertDatabaseMissing('target_triwulans', ['sub_kegiatan_id' => $sub->id, 'triwulan' => 1]);
+
+        $this->post(route('import.preview'), [
+            'type' => 'sub_kegiatan',
+            'file' => UploadedFile::fake()->createWithContent(
+                'target-tahunan-kosong.csv',
+                "kode;nama;kegiatan_kode;sasaran;indikator;satuan;target_tahunan;tahun;penanggung_jawab;link_bukti_dukung\n"
+                . "SK-BLANK;Sub target kosong;{$sub->kegiatan->kode};;;;;2026;;\n",
+            ),
+        ])->assertRedirect(route('import.index'));
+        $this->get(route('import.index'))->assertSee('Kolom target_tahunan wajib diisi dengan angka.');
+        $this->post(route('import.apply'))->assertSessionHasErrors('import');
+        $this->assertDatabaseMissing('sub_kegiatans', ['kode' => 'SK-BLANK']);
+
+        $this->post(route('import.preview'), [
+            'type' => 'triwulan',
+            'file' => UploadedFile::fake()->createWithContent(
+                'na.csv',
+                "sub_kegiatan_kode;tahun;triwulan;target;realisasi;keterangan\n"
+                . "SK-2026;2026;1;10;N/A;\n",
+            ),
+        ])->assertRedirect(route('import.index'));
+        $this->get(route('import.index'))->assertSee('kolom realisasi berisi N/A, bukan angka yang valid.');
+        $this->post(route('import.apply'))->assertSessionHasErrors('import');
+
+        $this->post(route('import.preview'), [
+            'type' => 'triwulan',
+            'file' => UploadedFile::fake()->createWithContent(
+                'formula-error.csv',
+                "sub_kegiatan_kode;tahun;triwulan;target;realisasi;keterangan\n"
+                . "SK-2026;2026;1;#VALUE!;;\n",
+            ),
+        ])->assertRedirect(route('import.index'));
+        $this->get(route('import.index'))->assertSee('kolom target berisi galat spreadsheet #VALUE!.');
+        $this->post(route('import.apply'))->assertSessionHasErrors('import');
+        $this->assertDatabaseMissing('target_triwulans', ['sub_kegiatan_id' => $sub->id, 'triwulan' => 1]);
+    }
+
+    public function test_admin_manages_quarter_locks_and_operator_cannot_change_closed_quarter(): void
+    {
+        [$sub] = $this->createSubActivity(2026, 'Kegiatan periode terkunci');
+        TargetTriwulan::create(['sub_kegiatan_id' => $sub->id, 'triwulan' => 1, 'target' => 10]);
+        RealisasiTriwulan::create([
+            'sub_kegiatan_id' => $sub->id,
+            'triwulan' => 1,
+            'realisasi' => 5,
+            'reported_at' => now(),
+        ]);
+        $admin = User::factory()->create(['role' => 'admin']);
+        $this->actingAs($admin)
+            ->post(route('triwulan.lock', ['tahun' => 2026, 'triwulan' => 1]))
+            ->assertRedirect();
+        $this->assertDatabaseHas('triwulan_period_locks', ['tahun' => 2026, 'triwulan' => 1]);
+        $this->assertDatabaseHas('audit_logs', [
+            'user_id' => $admin->id,
+            'event' => 'created',
+            'auditable_type' => 'TriwulanPeriodLock',
+        ]);
+
+        $operator = User::factory()->create(['role' => 'operator']);
+        $this->actingAs($operator)
+            ->post(route('triwulan.lock', ['tahun' => 2026, 'triwulan' => 2]))
+            ->assertForbidden();
+        $this->actingAs($operator)
+            ->get(route('triwulan.edit', $sub))
+            ->assertOk()
+            ->assertSee('Input periode berikut ditutup')
+            ->assertSee('TW I');
+
+        $this->put(route('triwulan.update', $sub), [
+            'target' => [1 => 99, 2 => 20, 3 => 30, 4 => 40],
+            'realisasi' => [1 => 99, 2 => 7, 3 => '', 4 => ''],
+            'keterangan' => [],
+            'faktor_penghambat' => [],
+            'faktor_pendorong' => [],
+            'rekomendasi' => [],
+        ])->assertRedirect(route('triwulan.index'))
+            ->assertSessionHas('success', 'Data target & realisasi triwulan berhasil disimpan. Input TW I tidak diubah karena periodenya ditutup.');
+
+        $this->assertDatabaseHas('target_triwulans', ['sub_kegiatan_id' => $sub->id, 'triwulan' => 1, 'target' => 10]);
+        $this->assertDatabaseHas('realisasi_triwulans', ['sub_kegiatan_id' => $sub->id, 'triwulan' => 1, 'realisasi' => 5]);
+        $this->assertDatabaseHas('target_triwulans', ['sub_kegiatan_id' => $sub->id, 'triwulan' => 2, 'target' => 20]);
+        $this->assertDatabaseHas('realisasi_triwulans', ['sub_kegiatan_id' => $sub->id, 'triwulan' => 2, 'realisasi' => 7]);
+
+        $this->actingAs($admin)
+            ->delete(route('triwulan.unlock', ['tahun' => 2026, 'triwulan' => 1]))
+            ->assertRedirect();
+        $this->assertDatabaseMissing('triwulan_period_locks', ['tahun' => 2026, 'triwulan' => 1]);
+        $this->assertDatabaseHas('audit_logs', [
+            'user_id' => $admin->id,
+            'event' => 'deleted',
+            'auditable_type' => 'TriwulanPeriodLock',
+        ]);
     }
 
     public function test_csv_preview_blocks_unknown_parent_references(): void
@@ -279,6 +649,31 @@ class SiremonGovernanceTest extends TestCase
         } finally {
             Carbon::setTestNow();
         }
+    }
+
+    public function test_dashboard_shows_reporting_coverage_and_no_data_for_empty_quarters(): void
+    {
+        [$reported] = $this->createSubActivity(2024, 'Sub sudah dilaporkan', 100);
+        [$unreported] = $this->createSubActivity(2024, 'Sub belum dilaporkan', 100);
+        TargetTriwulan::create(['sub_kegiatan_id' => $reported->id, 'triwulan' => 4, 'target' => 3]);
+        RealisasiTriwulan::create([
+            'sub_kegiatan_id' => $reported->id,
+            'triwulan' => 4,
+            'realisasi' => 3,
+            'reported_at' => now(),
+        ]);
+
+        $this->actingAs(User::factory()->create())
+            ->get(route('dashboard', ['tahun' => 2024]))
+            ->assertOk()
+            ->assertSee('100,00%')
+            ->assertSee('1 dari 2 dilaporkan');
+
+        $this->get(route('dashboard', ['tahun' => 2024, 'triwulan' => 1]))
+            ->assertOk()
+            ->assertSee('Belum ada data')
+            ->assertSee('0 dari 2 dilaporkan')
+            ->assertDontSee('0,00%');
     }
 
     public function test_dashboard_shows_actionable_data_quality_findings(): void

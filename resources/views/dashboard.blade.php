@@ -156,7 +156,8 @@
                                     @endif
                                 </div>
                                 <span class="mt-2 text-sm font-semibold text-gray-700 dark:text-gray-200">TW {{ $labelTriwulan[$tw - 1] }}</span>
-                                <span class="text-sm text-gray-500 dark:text-gray-400">{{ $capaian === null ? '-' : number_format($capaian, 2, ',', '.') . '%' }}</span>
+                                <span class="text-sm text-gray-500 dark:text-gray-400">{{ $capaian === null ? 'Belum ada data' : number_format($capaian, 2, ',', '.') . '%' }}</span>
+                                <span class="text-xs text-gray-500 dark:text-gray-400">{{ $jmlSub === 0 ? 'Belum ada sub kegiatan' : $dilaporkanTw[$tw] . ' dari ' . $jmlSub . ' dilaporkan' }}</span>
                             </div>
                         @endforeach
                     </div>
@@ -179,7 +180,8 @@
                                     <tr>
                                         <td class="border dark:border-gray-600 px-4 py-2 text-center">TW {{ $labelTriwulan[$tw - 1] }}</td>
                                         <td class="border dark:border-gray-600 px-4 py-2 text-center font-semibold">
-                                            {{ $rataTw[$tw] === null ? '-' : number_format($rataTw[$tw], 2, ',', '.') . '%' }}
+                                            {{ $rataTw[$tw] === null ? 'Belum ada data' : number_format($rataTw[$tw], 2, ',', '.') . '%' }}
+                                            <span class="block text-xs font-normal text-gray-500 dark:text-gray-400">{{ $jmlSub === 0 ? 'Belum ada sub kegiatan' : $dilaporkanTw[$tw] . ' dari ' . $jmlSub . ' dilaporkan' }}</span>
                                         </td>
                                     </tr>
                                 @endforeach

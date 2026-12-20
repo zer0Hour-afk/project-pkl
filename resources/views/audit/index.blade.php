@@ -25,6 +25,11 @@
             'role' => 'Peran pengguna',
             'email' => 'Email',
             'email_verified_at' => 'Verifikasi email',
+            'faktor_penghambat' => 'Faktor penghambat',
+            'faktor_pendorong' => 'Faktor pendorong',
+            'rekomendasi' => 'Rekomendasi',
+            'penanggung_jawab' => 'Penanggung jawab',
+            'link_bukti_dukung' => 'Link bukti dukung',
         ];
         $formatValue = static function ($value): string {
             if ($value === null || $value === '') {

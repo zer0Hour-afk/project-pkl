@@ -7,6 +7,7 @@ use App\Models\Program;
 use App\Models\RealisasiTriwulan;
 use App\Models\SubKegiatan;
 use App\Models\TargetTriwulan;
+use App\Models\TriwulanPeriodLock;
 use App\Models\Tujuan;
 use App\Models\User;
 use App\Observers\AuditableObserver;
@@ -35,6 +36,7 @@ class AppServiceProvider extends ServiceProvider
             SubKegiatan::class,
             TargetTriwulan::class,
             RealisasiTriwulan::class,
+            TriwulanPeriodLock::class,
         ] as $model) {
             $model::observe(AuditableObserver::class);
         }

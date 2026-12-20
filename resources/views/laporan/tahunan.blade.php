@@ -23,7 +23,7 @@
                                 <tr class="bg-gray-100 dark:bg-gray-700">
                                     <th class="border dark:border-gray-600 px-4 py-2 text-left">Sub Kegiatan</th>
                                     <th class="border dark:border-gray-600 px-4 py-2 text-right">Target Tahunan</th>
-                                    <th class="border dark:border-gray-600 px-4 py-2 text-right">Total Realisasi</th>
+                                    <th class="border dark:border-gray-600 px-4 py-2 text-right">Realisasi Tahunan (TW terakhir terlapor)</th>
                                     <th class="border dark:border-gray-600 px-4 py-2 text-right">Capaian Tahunan</th>
                                 </tr>
                             </thead>
@@ -35,7 +35,7 @@
                                             <div class="text-xs text-gray-500 dark:text-gray-400">{{ $d['sub']->kegiatan->program->nama ?? '' }} ({{ $d['sub']->satuan ?? '-' }})</div>
                                         </td>
                                         <td class="border dark:border-gray-600 px-4 py-2 text-right">{{ number_format((float) $d['sub']->target_tahunan, 2, ',', '.') }}</td>
-                                        <td class="border dark:border-gray-600 px-4 py-2 text-right">{{ number_format($d['total_realisasi'], 2, ',', '.') }}</td>
+                                        <td class="border dark:border-gray-600 px-4 py-2 text-right">{{ $d['total_realisasi'] === null ? 'Belum ada data' : number_format($d['total_realisasi'], 2, ',', '.') }}</td>
                                         <td class="border dark:border-gray-600 px-4 py-2 text-right font-semibold">{{ $d['capaian'] === null ? '-' : number_format($d['capaian'], 2, ',', '.') . '%' }}</td>
                                     </tr>
                                 @empty

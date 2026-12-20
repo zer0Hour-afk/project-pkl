@@ -50,7 +50,7 @@
                         Pantau kinerja.<br class="hidden sm:block">
                         <span class="text-emerald-200">Dorong kemajuan Banjar.</span>
                     </h1>
-                    <p class="mt-6 max-w-2xl text-base leading-7 text-blue-100 sm:text-lg sm:leading-8">
+                    <p class="mt-6 max-w-2xl text-base leading-7 text-white sm:text-lg sm:leading-8">
                         SIREMON membantu memantau tujuan, program, kegiatan, dan capaian triwulanan dalam satu sistem yang mudah diakses.
                     </p>
                     <div class="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -65,7 +65,7 @@
                                 <span class="ml-2" aria-hidden="true">→</span>
                             </a>
                         @endauth
-                        <span class="text-sm text-blue-100">Informasi kinerja yang lebih terarah dan transparan</span>
+                        <span class="text-sm text-white">Informasi kinerja yang lebih terarah dan transparan</span>
                     </div>
                 </section>
 
@@ -99,7 +99,7 @@
                             </div>
                         </div>
                     </div>
-                    <p class="mt-5 text-center text-xs text-blue-100/80">Sistem Informasi Rekapitulasi dan Monitoring Kabupaten Banjar</p>
+                    <p class="mt-5 text-center text-xs text-white">Sistem Informasi Rekapitulasi dan Monitoring Kabupaten Banjar</p>
                 </aside>
             </main>
         </div>

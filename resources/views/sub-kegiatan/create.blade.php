@@ -58,6 +58,18 @@
                         </div>
                     </div>
 
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">Penanggung Jawab</label>
+                        <input type="text" name="penanggung_jawab" value="{{ old('penanggung_jawab') }}" maxlength="255" class="mt-1 block w-full rounded border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-sm">
+                        @error('penanggung_jawab') <p class="text-sm text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">Link Bukti Dukung</label>
+                        <input type="url" name="link_bukti_dukung" value="{{ old('link_bukti_dukung') }}" maxlength="2048" placeholder="https://..." class="mt-1 block w-full rounded border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-sm">
+                        @error('link_bukti_dukung') <p class="text-sm text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
+                    </div>
+
                     <div class="flex gap-2">
                         <button type="submit" class="rounded bg-blue-600 px-4 py-2 text-white hover:bg-blue-700">Simpan</button>
                         <a href="{{ route('sub-kegiatan.index') }}" class="rounded bg-gray-200 dark:bg-gray-700 px-4 py-2 text-gray-700 dark:text-gray-200 hover:bg-gray-300 dark:hover:bg-gray-600">Batal</a>

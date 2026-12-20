@@ -48,6 +48,8 @@ class SubKegiatanController extends Controller
             'satuan' => 'nullable|string|max:50',
             'target_tahunan' => 'nullable|numeric|min:0',
             'tahun' => 'nullable|digits:4|integer|min:2000|max:2100',
+            'penanggung_jawab' => 'nullable|string|max:255',
+            'link_bukti_dukung' => 'nullable|url:http,https|max:2048',
         ]);
 
         SubKegiatan::create($validated);
@@ -74,6 +76,8 @@ class SubKegiatanController extends Controller
             'satuan' => 'nullable|string|max:50',
             'target_tahunan' => 'nullable|numeric|min:0',
             'tahun' => 'nullable|digits:4|integer|min:2000|max:2100',
+            'penanggung_jawab' => 'nullable|string|max:255',
+            'link_bukti_dukung' => 'nullable|url:http,https|max:2048',
         ]);
 
         $subKegiatan->update($validated);

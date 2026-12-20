@@ -55,6 +55,12 @@ SIREMON adalah **Sistem Informasi Rekapitulasi dan Monitoring** untuk mengelola 
 
 Pembatasan peran ditegakkan pada route server. Riwayat perubahan dapat dilihat oleh admin pada menu audit.
 
+Admin dapat menutup atau membuka periode tahun-triwulan dari halaman **Triwulan**. Operator melihat pemberitahuan; isian triwulan yang ditutup hanya-baca dan server mengabaikan perubahan untuk periode tersebut. Admin tetap dapat melakukan koreksi. Aksi penguncian tercatat di Riwayat Perubahan.
+
+Realisasi tahunan memakai nilai dari triwulan dengan nomor tertinggi yang sudah dilaporkan, bukan menjumlahkan realisasi antartriwulan. Data tanpa `reported_at` tidak dihitung sebagai laporan. Dashboard juga menampilkan cakupan pelaporan agar rata-rata yang hanya berasal dari sebagian sub kegiatan terlihat konteksnya. Laporan **Belum Mencapai Target** membandingkan nilai tahunan terakhir yang dilaporkan dengan target tahunan; sub kegiatan yang belum melapor tidak dianggap bernilai nol.
+
+Kode data awal menggunakan pola `SIREMON-2026-...`; segmen `PILOT` pada kode lama dihapus melalui migrasi tanpa mengubah relasi antar data.
+
 ## Impor CSV
 
 Impor tersedia untuk admin pada menu **Impor CSV**. Unduh template dari halaman tersebut dan pertahankan nama serta urutan header. Aplikasi menerima CSV hingga 10 MB dan maksimal 2.000 baris data per file; delimiter koma, titik koma, atau tab didukung.
@@ -68,6 +74,12 @@ Impor dilakukan per jenis data dengan urutan berikut, karena setiap file membutu
 5. Target dan realisasi triwulan (membutuhkan `sub_kegiatan_kode` dan `tahun`)
 
 Unggah file untuk melihat pratinjau dan validasi, kemudian pilih terapkan untuk menyimpan. Data pada satu file diproses dalam satu transaksi; kesalahan akan membatalkan seluruh impor file tersebut. Kode yang sudah ada akan diperbarui.
+
+Template sub kegiatan menyediakan kolom tambahan `penanggung_jawab` dan `link_bukti_dukung`. Template triwulan menyediakan `faktor_penghambat`, `faktor_pendorong`, dan `rekomendasi`. File dengan header template lama tetap dapat diimpor; kolom tambahan yang tidak disertakan tidak akan menghapus nilai yang sudah tersimpan.
+
+Kolom target wajib berisi angka. Nilai `N/A` pada kolom angka dan galat spreadsheet seperti `#VALUE!` ditolak saat pratinjau. Kolom realisasi boleh kosong untuk menandai bahwa periode belum dilaporkan.
+
+Isian faktor dan rekomendasi dapat dilengkapi pada form triwulan. Penanggung jawab dan tautan bukti dukung diisi pada form sub kegiatan. Laporan **Bahan E-SAKIP** menyajikan isian tersebut per triwulan; tautan bukti dapat dibuka dari laporan.
 
 ## Backup dan pemulihan database
 

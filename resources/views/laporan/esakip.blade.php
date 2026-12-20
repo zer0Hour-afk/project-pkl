@@ -18,7 +18,7 @@
             <div class="bg-white dark:bg-gray-800 overflow-hidden shadow-sm sm:rounded-lg">
                 <div class="p-6">
                     <div class="overflow-x-auto">
-                        <table class="border dark:border-gray-700 text-xs text-gray-700 dark:text-gray-300" style="min-width: 1600px; width: 100%;">
+                        <table class="border dark:border-gray-700 text-xs text-gray-700 dark:text-gray-300" style="min-width: 2600px; width: 100%;">
                             <thead>
                                 <tr class="bg-gray-100 dark:bg-gray-700">
                                     <th class="border dark:border-gray-600 px-2 py-2" rowspan="2">No</th>
@@ -30,8 +30,10 @@
                                     <th class="border dark:border-gray-600 px-2 py-2" rowspan="2">Indikator</th>
                                     <th class="border dark:border-gray-600 px-2 py-2" rowspan="2">Satuan</th>
                                     <th class="border dark:border-gray-600 px-2 py-2" rowspan="2">Target Tahunan</th>
+                                    <th class="border dark:border-gray-600 px-2 py-2" rowspan="2">Penanggung Jawab</th>
+                                    <th class="border dark:border-gray-600 px-2 py-2" rowspan="2">Link Bukti Dukung</th>
                                     @for ($tw = 1; $tw <= 4; $tw++)
-                                        <th class="border dark:border-gray-600 px-2 py-2 text-center" colspan="3">TW {{ $tw }}</th>
+                                        <th class="border dark:border-gray-600 px-2 py-2 text-center" colspan="6">TW {{ $tw }}</th>
                                     @endfor
                                 </tr>
                                 <tr class="bg-gray-50 dark:bg-gray-700/60">
@@ -39,6 +41,9 @@
                                         <th class="border dark:border-gray-600 px-2 py-2 text-right">Target</th>
                                         <th class="border dark:border-gray-600 px-2 py-2 text-right">Realisasi</th>
                                         <th class="border dark:border-gray-600 px-2 py-2 text-right">Capaian</th>
+                                        <th class="border dark:border-gray-600 px-2 py-2">Faktor Penghambat</th>
+                                        <th class="border dark:border-gray-600 px-2 py-2">Faktor Pendorong</th>
+                                        <th class="border dark:border-gray-600 px-2 py-2">Rekomendasi</th>
                                     @endfor
                                 </tr>
                             </thead>
@@ -54,6 +59,14 @@
                                         <td class="border dark:border-gray-600 px-2 py-2">{{ $s->indikator ?? '-' }}</td>
                                         <td class="border dark:border-gray-600 px-2 py-2 text-center">{{ $s->satuan ?? '-' }}</td>
                                         <td class="border dark:border-gray-600 px-2 py-2 text-right">{{ number_format((float) $s->target_tahunan, 2, ',', '.') }}</td>
+                                        <td class="border dark:border-gray-600 px-2 py-2">{{ $s->penanggung_jawab ?: '-' }}</td>
+                                        <td class="border dark:border-gray-600 px-2 py-2">
+                                            @if ($s->link_bukti_dukung && preg_match('/^https?:\/\//i', $s->link_bukti_dukung))
+                                                <a href="{{ $s->link_bukti_dukung }}" target="_blank" rel="noopener noreferrer" class="text-blue-700 underline dark:text-blue-300">Buka bukti</a>
+                                            @else
+                                                -
+                                            @endif
+                                        </td>
                                         @for ($tw = 1; $tw <= 4; $tw++)
                                             @php
                                                 $t = $s->targetTriwulans->firstWhere('triwulan', $tw)->target ?? 0;
@@ -63,10 +76,13 @@
                                             <td class="border dark:border-gray-600 px-2 py-2 text-right">{{ number_format((float) $t, 2, ',', '.') }}</td>
                                             <td class="border dark:border-gray-600 px-2 py-2 text-right">{{ $r?->reported_at ? number_format((float) $r->realisasi, 2, ',', '.') : '-' }}</td>
                                             <td class="border dark:border-gray-600 px-2 py-2 text-right font-semibold">{{ $c === null ? '-' : number_format($c, 2, ',', '.') . '%' }}</td>
+                                            <td class="border dark:border-gray-600 px-2 py-2">{{ $r?->faktor_penghambat ?: '-' }}</td>
+                                            <td class="border dark:border-gray-600 px-2 py-2">{{ $r?->faktor_pendorong ?: '-' }}</td>
+                                            <td class="border dark:border-gray-600 px-2 py-2">{{ $r?->rekomendasi ?: '-' }}</td>
                                         @endfor
                                     </tr>
                                 @empty
-                                    <tr><td colspan="21" class="border dark:border-gray-600 px-4 py-4 text-center text-gray-500 dark:text-gray-400">Belum ada data.</td></tr>
+                                    <tr><td colspan="35" class="border dark:border-gray-600 px-4 py-4 text-center text-gray-500 dark:text-gray-400">Belum ada data.</td></tr>
                                 @endforelse
                             </tbody>
                         </table>

@@ -11,6 +11,7 @@ class SubKegiatan extends Model
     protected $fillable = [
         'kegiatan_id', 'kode', 'nama', 'sasaran',
         'indikator', 'satuan', 'target_tahunan', 'tahun',
+        'penanggung_jawab', 'link_bukti_dukung',
     ];
 
     protected $casts = [
@@ -30,6 +31,21 @@ class SubKegiatan extends Model
     public function realisasiTriwulans(): HasMany
     {
         return $this->hasMany(RealisasiTriwulan::class);
+    }
+
+    public function realisasiTriwulanTerakhir(): ?RealisasiTriwulan
+    {
+        return $this->realisasiTriwulans
+            ->filter(fn (RealisasiTriwulan $realisasi) => $realisasi->reported_at !== null)
+            ->sortByDesc('triwulan')
+            ->first();
+    }
+
+    public function realisasiTahunan(): ?float
+    {
+        $realisasi = $this->realisasiTriwulanTerakhir();
+
+        return $realisasi === null ? null : (float) $realisasi->realisasi;
     }
 
     /**
