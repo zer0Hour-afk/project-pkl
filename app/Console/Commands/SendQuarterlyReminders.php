@@ -25,7 +25,7 @@ class SendQuarterlyReminders extends Command
 
         foreach ($years as $yearValue) {
             $year = (int) $yearValue;
-            $subs = SubKegiatan::with('realisasiTriwulans')
+            $subs = SubKegiatan::with(['targetTriwulans', 'realisasiTriwulans'])
                 ->where('tahun', $year)
                 ->get();
 
@@ -41,8 +41,8 @@ class SendQuarterlyReminders extends Command
                     continue;
                 }
 
-                $count = $subs->filter(fn (SubKegiatan $sub) => $sub->realisasiTriwulans
-                    ->firstWhere('triwulan', $quarter)?->reported_at === null)->count();
+                $count = $subs->filter(fn (SubKegiatan $sub) => $sub->targetTriwulan($quarter) !== null
+                    && $sub->realisasiTriwulans->firstWhere('triwulan', $quarter)?->reported_at === null)->count();
                 if ($count === 0) {
                     continue;
                 }

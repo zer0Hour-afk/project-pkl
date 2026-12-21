@@ -146,18 +146,21 @@
                             @php
                                 $capaian = $rataTw[$tw];
                                 $tinggi = $capaian === null ? 0 : max(4, min(($capaian / 120) * 100, 100));
+                                $status = $targetTersediaTw[$tw] === 0
+                                    ? 'Tidak ada target'
+                                    : ($capaian === null ? 'Belum ada data' : number_format($capaian, 2, ',', '.') . '%');
                             @endphp
                             <div class="flex min-w-0 flex-col items-center">
                                 <div class="flex h-40 w-full items-end justify-center rounded-xl bg-slate-50 px-3 pt-3 dark:bg-gray-700/60">
                                     @if ($capaian !== null)
                                         <div class="w-full max-w-14 rounded-t-lg bg-gradient-to-t from-blue-700 to-teal-500 transition-[height] duration-500 ease-out" style="height: {{ $tinggi }}%" title="{{ number_format($capaian, 2, ',', '.') }}%"></div>
                                     @else
-                                        <span class="mb-3 text-xs text-slate-400">Belum ada data</span>
+                                        <span class="mb-3 text-xs text-slate-400">{{ $status }}</span>
                                     @endif
                                 </div>
                                 <span class="mt-2 text-sm font-semibold text-gray-700 dark:text-gray-200">TW {{ $labelTriwulan[$tw - 1] }}</span>
-                                <span class="text-sm text-gray-500 dark:text-gray-400">{{ $capaian === null ? 'Belum ada data' : number_format($capaian, 2, ',', '.') . '%' }}</span>
-                                <span class="text-xs text-gray-500 dark:text-gray-400">{{ $jmlSub === 0 ? 'Belum ada subkegiatan' : $dilaporkanTw[$tw] . ' dari ' . $jmlSub . ' dilaporkan' }}</span>
+                                <span class="text-sm text-gray-500 dark:text-gray-400">{{ $status }}</span>
+                                <span class="text-xs text-gray-500 dark:text-gray-400">{{ $jmlSub === 0 ? 'Belum ada subkegiatan' : ($targetTersediaTw[$tw] === 0 ? 'Tidak ada target untuk triwulan ini' : $dilaporkanTw[$tw] . ' dari ' . $targetTersediaTw[$tw] . ' target dilaporkan') }}</span>
                             </div>
                         @endforeach
                     </div>
@@ -180,8 +183,8 @@
                                     <tr>
                                         <td class="border dark:border-gray-600 px-4 py-2 text-center">TW {{ $labelTriwulan[$tw - 1] }}</td>
                                         <td class="border dark:border-gray-600 px-4 py-2 text-center font-semibold">
-                                            {{ $rataTw[$tw] === null ? 'Belum ada data' : number_format($rataTw[$tw], 2, ',', '.') . '%' }}
-                                            <span class="block text-xs font-normal text-gray-500 dark:text-gray-400">{{ $jmlSub === 0 ? 'Belum ada subkegiatan' : $dilaporkanTw[$tw] . ' dari ' . $jmlSub . ' dilaporkan' }}</span>
+                                            {{ $targetTersediaTw[$tw] === 0 ? 'Tidak ada target' : ($rataTw[$tw] === null ? 'Belum ada data' : number_format($rataTw[$tw], 2, ',', '.') . '%') }}
+                                            <span class="block text-xs font-normal text-gray-500 dark:text-gray-400">{{ $jmlSub === 0 ? 'Belum ada subkegiatan' : ($targetTersediaTw[$tw] === 0 ? 'Tidak ada target untuk triwulan ini' : $dilaporkanTw[$tw] . ' dari ' . $targetTersediaTw[$tw] . ' target dilaporkan') }}</span>
                                         </td>
                                     </tr>
                                 @endforeach

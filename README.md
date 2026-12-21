@@ -55,9 +55,17 @@ SIREMON adalah **Sistem Informasi Rekapitulasi dan Monitoring** untuk mengelola 
 
 Pembatasan peran ditegakkan pada route server. Riwayat perubahan dapat dilihat oleh admin pada menu audit.
 
+Halaman awal `/` langsung membuka dashboard untuk pengguna yang sudah masuk; pengguna yang belum masuk diarahkan ke halaman login. Hanya admin yang dapat menghapus akun sendiri dari halaman profil. Operator dan pimpinan tidak melihat form penghapusan akun.
+
 Admin dapat menutup atau membuka periode tahun-triwulan dari halaman **Triwulan**. Operator melihat pemberitahuan; isian triwulan yang ditutup hanya-baca dan server mengabaikan perubahan untuk periode tersebut. Admin tetap dapat melakukan koreksi. Aksi penguncian tercatat di Riwayat Perubahan.
 
 Realisasi tahunan memakai nilai dari triwulan dengan nomor tertinggi yang sudah dilaporkan, bukan menjumlahkan realisasi antartriwulan. Data tanpa `reported_at` tidak dihitung sebagai laporan. Dashboard juga menampilkan cakupan pelaporan agar rata-rata yang hanya berasal dari sebagian subkegiatan terlihat konteksnya. Laporan **Belum Mencapai Target** membandingkan nilai tahunan terakhir yang dilaporkan dengan target tahunan; subkegiatan yang belum melapor tidak dianggap bernilai nol.
+
+Target triwulan atau target tahunan bernilai nol atau belum diisi ditampilkan sebagai **Tidak ada target** atau **-**. Subkegiatan tersebut dikeluarkan dari rata-rata dashboard dan agregasi laporan sehingga tidak menghasilkan capaian 100% atau mengubah pembilang realisasi.
+
+Waktu `reported_at` hanya ditetapkan saat realisasi diisi dan tidak diperbarui ketika hanya keterangan atau faktor laporan yang disimpan. Pengingat triwulan hanya dibuat untuk subkegiatan yang memiliki target pada triwulan tersebut. Capaian Program dan Sasaran Strategis dihitung sebagai rata-rata capaian subkegiatan, bukan pembagian total realisasi terhadap total target.
+
+Kolom tahun subkegiatan wajib diisi pada form dan impor CSV. Migrasi database juga menjadikan kolom `tahun` tidak boleh kosong.
 
 Kode data awal menggunakan pola `SIREMON-2026-...`; segmen `PILOT` pada kode lama dihapus melalui migrasi tanpa mengubah relasi antar data.
 
@@ -95,7 +103,7 @@ Dump berisi perintah untuk menghapus dan membuat ulang tabel yang dibackup. Pemu
 
 Backup terjadwal dijalankan oleh scheduler Laravel pada pukul 02:00 dan disimpan di `storage/app/backups` secara bawaan. Jadwal, retensi, dan lokasi dapat diubah melalui `SIREMON_BACKUP_TIME`, `SIREMON_BACKUP_RETENTION`, dan `SIREMON_BACKUP_PATH`. Hasil backup tercatat di halaman **Impor dan Backup** serta Riwayat Perubahan. Jika backup gagal atau pengiriman notifikasi gagal, kesalahan ditampilkan pada pemantauan.
 
-Pengingat realisasi triwulan dijalankan setiap hari pada pukul 08:00. Pengingat dibuat H-3, H-1, pada jatuh tempo, dan setiap tujuh hari setelah terlambat. Notifikasi muncul dalam aplikasi dan dikirim melalui email kepada admin serta operator. Pengaturan dapat diubah melalui `SIREMON_REMINDER_TIME` dan `SIREMON_REMINDER_EMAIL_ENABLED`. Pengingat tidak dikirim untuk periode yang sudah ditutup.
+Pengingat realisasi triwulan dijalankan setiap hari pada pukul 08:00. Pengingat dibuat H-3, H-1, pada jatuh tempo, dan setiap tujuh hari setelah terlambat. Notifikasi muncul dalam aplikasi dan dikirim melalui email kepada admin serta operator. Pengaturan dapat diubah melalui `SIREMON_REMINDER_TIME` dan `SIREMON_REMINDER_EMAIL_ENABLED`. Pengingat tidak dikirim untuk periode yang sudah ditutup atau subkegiatan tanpa target pada triwulan tersebut.
 
 ## Pemeriksaan
 

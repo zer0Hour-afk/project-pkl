@@ -47,7 +47,7 @@ class SubKegiatanController extends Controller
             'indikator' => 'nullable|string|max:255',
             'satuan' => 'nullable|string|max:50',
             'target_tahunan' => 'nullable|numeric|min:0',
-            'tahun' => 'nullable|digits:4|integer|min:2000|max:2100',
+            'tahun' => 'required|digits:4|integer|min:2000|max:2100',
             'penanggung_jawab' => 'nullable|string|max:255',
             'link_bukti_dukung' => 'nullable|url:http,https|max:2048',
         ]);
@@ -75,7 +75,7 @@ class SubKegiatanController extends Controller
             'indikator' => 'nullable|string|max:255',
             'satuan' => 'nullable|string|max:50',
             'target_tahunan' => 'nullable|numeric|min:0',
-            'tahun' => 'nullable|digits:4|integer|min:2000|max:2100',
+            'tahun' => 'required|digits:4|integer|min:2000|max:2100',
             'penanggung_jawab' => 'nullable|string|max:255',
             'link_bukti_dukung' => 'nullable|url:http,https|max:2048',
         ]);

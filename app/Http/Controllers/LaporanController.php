@@ -59,11 +59,11 @@ class LaporanController extends Controller
 
         $data = $subs->map(function ($s) {
             $realisasiTahunan = $s->realisasiTahunan();
-            $target = (float) $s->target_tahunan;
+            $target = $s->targetTahunan();
             return [
                 'sub' => $s,
                 'total_realisasi' => $realisasiTahunan,
-                'capaian' => $target > 0 && $realisasiTahunan !== null
+                'capaian' => $target !== null && $realisasiTahunan !== null
                     ? round($realisasiTahunan / $target * 100, 2)
                     : null,
             ];
@@ -214,7 +214,7 @@ class LaporanController extends Controller
             yield ['Kode Subkegiatan', 'Subkegiatan', 'Program', 'Kegiatan', 'Triwulan', 'Target', 'Realisasi', 'Capaian (%)'];
             foreach ($subs as $sub) {
                 for ($tw = 1; $tw <= 4; $tw++) {
-                    $target = (float) ($sub->targetTriwulans->firstWhere('triwulan', $tw)->target ?? 0);
+                    $target = $sub->targetTriwulan($tw);
                     $realisasi = $sub->realisasiTriwulans->firstWhere('triwulan', $tw);
                     $capaian = $sub->capaian($tw);
                     yield [
@@ -222,7 +222,7 @@ class LaporanController extends Controller
                         $sub->kegiatan->program->nama ?? '-',
                         $sub->kegiatan->nama ?? '-',
                         'TW ' . $tw,
-                        $this->decimal($target),
+                        $target === null ? '-' : $this->decimal($target),
                         $realisasi?->reported_at ? $this->decimal((float) $realisasi->realisasi) : '',
                         $capaian === null ? '-' : $this->decimal($capaian),
                     ];
@@ -240,14 +240,14 @@ class LaporanController extends Controller
             yield ['Kode Subkegiatan', 'Subkegiatan', 'Program', 'Tahun', 'Target Tahunan', 'Realisasi Tahunan', 'Capaian (%)'];
             foreach ($subs as $sub) {
                 $realisasiTahunan = $sub->realisasiTahunan();
-                $target = (float) $sub->target_tahunan;
+                $target = $sub->targetTahunan();
                 yield [
                     $sub->kode ?? '-', $sub->nama,
                     $sub->kegiatan->program->nama ?? '-',
                     $sub->tahun ?? '-',
-                    $this->decimal($target),
+                    $target === null ? '-' : $this->decimal($target),
                     $realisasiTahunan === null ? '' : $this->decimal($realisasiTahunan),
-                    $target > 0 && $realisasiTahunan !== null
+                    $target !== null && $realisasiTahunan !== null
                         ? $this->decimal(round($realisasiTahunan / $target * 100, 2))
                         : '-',
                 ];
@@ -276,7 +276,7 @@ class LaporanController extends Controller
                     $sub->kegiatan->program->nama ?? '-',
                     $sub->kegiatan->nama ?? '-',
                     $sub->tahun ?? '-',
-                    $this->decimal((float) $sub->target_tahunan),
+                    $sub->targetTahunan() === null ? '-' : $this->decimal($sub->targetTahunan()),
                     'TW ' . $terakhir->triwulan,
                     $this->decimal($realisasi),
                     $this->decimal(round($realisasi / (float) $sub->target_tahunan * 100, 2)),
@@ -326,7 +326,7 @@ class LaporanController extends Controller
         yield ['Kode Subkegiatan', 'Tujuan / Sasaran Strategis', 'Program', 'Kegiatan', 'Subkegiatan', 'Sasaran', 'Indikator', 'Satuan', 'Target Tahunan', 'Penanggung Jawab', 'Link Bukti Dukung', 'Triwulan', 'Target TW', 'Realisasi TW', 'Capaian (%)', 'Faktor Penghambat', 'Faktor Pendorong', 'Rekomendasi'];
         foreach ($subs as $sub) {
             for ($tw = 1; $tw <= 4; $tw++) {
-                $target = (float) ($sub->targetTriwulans->firstWhere('triwulan', $tw)->target ?? 0);
+                $target = $sub->targetTriwulan($tw);
                 $realisasi = $sub->realisasiTriwulans->firstWhere('triwulan', $tw);
                 $capaian = $sub->capaian($tw);
                 yield [
@@ -336,10 +336,11 @@ class LaporanController extends Controller
                     $sub->kegiatan->nama ?? '-',
                     $sub->nama, $sub->sasaran ?? '-', $sub->indikator ?? '-',
                     $sub->satuan ?? '-',
-                    $this->decimal((float) $sub->target_tahunan),
+                    $sub->targetTahunan() === null ? '-' : $this->decimal($sub->targetTahunan()),
                     $sub->penanggung_jawab ?? '',
                     $sub->link_bukti_dukung ?? '',
-                    'TW ' . $tw, $this->decimal($target),
+                    'TW ' . $tw,
+                    $target === null ? '-' : $this->decimal($target),
                     $realisasi?->reported_at ? $this->decimal((float) $realisasi->realisasi) : '',
                     $capaian === null ? '-' : $this->decimal($capaian),
                     $realisasi?->faktor_penghambat ?? '',
@@ -415,14 +416,27 @@ class LaporanController extends Controller
         for ($tw = 1; $tw <= 4; $tw++) {
             $target = 0;
             $realisasi = 0;
+            $capaians = [];
             foreach ($subs as $s) {
-                $target += (float) ($s->targetTriwulans->firstWhere('triwulan', $tw)->target ?? 0);
-                $realisasi += (float) ($s->realisasiTriwulans->firstWhere('triwulan', $tw)->realisasi ?? 0);
+                $targetSub = $s->targetTriwulan($tw);
+                $realisasiSub = $s->realisasiTriwulans->firstWhere('triwulan', $tw);
+                if ($targetSub === null) {
+                    continue;
+                }
+
+                $target += $targetSub;
+                if ($realisasiSub?->reported_at !== null) {
+                    $realisasi += (float) $realisasiSub->realisasi;
+                }
+                $capaian = $s->capaian($tw);
+                if ($capaian !== null) {
+                    $capaians[] = $capaian;
+                }
             }
             $rows[$tw] = [
                 'target' => $target,
                 'realisasi' => $realisasi,
-                'capaian' => $target > 0 ? round($realisasi / $target * 100, 2) : null,
+                'capaian' => $capaians === [] ? null : round(array_sum($capaians) / count($capaians), 2),
             ];
         }
         return $rows;

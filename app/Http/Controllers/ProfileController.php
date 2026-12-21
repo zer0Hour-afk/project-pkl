@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ProfileUpdateRequest;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -42,9 +43,14 @@ class ProfileController extends Controller
      */
     public function destroy(Request $request): RedirectResponse
     {
-        if ($request->user()->isAdmin()) {
+        if (! $request->user()->isAdmin()) {
             return Redirect::route('profile.edit')
-                ->withErrors(['account' => 'Akun admin tidak dapat dihapus dari halaman profil. Minta admin lain mengelola akun ini.']);
+                ->withErrors(['account' => 'Hanya admin yang dapat menghapus akun sendiri dari halaman profil.']);
+        }
+
+        if (User::where('role', 'admin')->count() <= 1) {
+            return Redirect::route('profile.edit')
+                ->withErrors(['account' => 'Tidak dapat menghapus admin terakhir. Buat admin lain terlebih dahulu.']);
         }
 
         $request->validateWithBag('userDeletion', [

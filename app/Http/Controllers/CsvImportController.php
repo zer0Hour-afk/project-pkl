@@ -42,7 +42,7 @@ class CsvImportController extends Controller
             'headers' => ['kode', 'nama', 'kegiatan_kode', 'sasaran', 'indikator', 'satuan', 'target_tahunan', 'tahun', 'penanggung_jawab', 'link_bukti_dukung'],
             'legacy_headers' => ['kode', 'nama', 'kegiatan_kode', 'sasaran', 'indikator', 'satuan', 'target_tahunan', 'tahun'],
             'optional_fields' => ['penanggung_jawab', 'link_bukti_dukung'],
-            'rules' => ['kode' => 'required|string|max:50', 'nama' => 'required|string|max:255', 'kegiatan_kode' => 'required|string|max:50', 'sasaran' => 'nullable|string', 'indikator' => 'nullable|string|max:255', 'satuan' => 'nullable|string|max:50', 'target_tahunan' => 'required|numeric|min:0', 'tahun' => 'nullable|integer|between:2000,2100', 'penanggung_jawab' => 'nullable|string|max:255', 'link_bukti_dukung' => 'nullable|url:http,https|max:2048'],
+            'rules' => ['kode' => 'required|string|max:50', 'nama' => 'required|string|max:255', 'kegiatan_kode' => 'required|string|max:50', 'sasaran' => 'nullable|string', 'indikator' => 'nullable|string|max:255', 'satuan' => 'nullable|string|max:50', 'target_tahunan' => 'required|numeric|min:0', 'tahun' => 'required|integer|between:2000,2100', 'penanggung_jawab' => 'nullable|string|max:255', 'link_bukti_dukung' => 'nullable|url:http,https|max:2048'],
         ],
         'triwulan' => [
             'label' => 'Target dan realisasi triwulan',

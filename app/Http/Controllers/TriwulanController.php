@@ -89,14 +89,18 @@ class TriwulanController extends Controller
                 $faktorPenghambat = trim($validated['faktor_penghambat'][$tw] ?? '');
                 $faktorPendorong = trim($validated['faktor_pendorong'][$tw] ?? '');
                 $rekomendasi = trim($validated['rekomendasi'][$tw] ?? '');
-                RealisasiTriwulan::updateOrCreate($keys, [
+                $realisasiRecord = RealisasiTriwulan::firstOrNew($keys);
+                if ($realisasi !== '' && $realisasiRecord->reported_at === null) {
+                    $realisasiRecord->reported_at = now();
+                }
+                $realisasiRecord->fill([
                     'realisasi' => $realisasi === '' ? 0 : $realisasi,
                     'keterangan' => $keterangan === '' ? null : $keterangan,
                     'faktor_penghambat' => $faktorPenghambat === '' ? null : $faktorPenghambat,
                     'faktor_pendorong' => $faktorPendorong === '' ? null : $faktorPendorong,
                     'rekomendasi' => $rekomendasi === '' ? null : $rekomendasi,
-                    'reported_at' => $realisasi !== '' || $keterangan !== '' ? now() : null,
                 ]);
+                $realisasiRecord->save();
             }
         });
 

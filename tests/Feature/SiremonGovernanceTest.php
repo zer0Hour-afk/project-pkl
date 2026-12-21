@@ -22,6 +22,40 @@ class SiremonGovernanceTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_root_shows_welcome_to_guests_and_redirects_authenticated_users_to_dashboard(): void
+    {
+        $this->get('/')->assertOk()->assertSee('SIREMON');
+
+        $this->actingAs(User::factory()->create())
+            ->get('/')
+            ->assertRedirect(route('dashboard'));
+    }
+
+    public function test_only_admin_can_delete_own_account_from_profile(): void
+    {
+        $operator = User::factory()->create(['role' => 'operator']);
+        $this->actingAs($operator)
+            ->get(route('profile.edit'))
+            ->assertOk()
+            ->assertDontSee('Delete Account');
+
+        $this->delete(route('profile.destroy'), ['password' => 'password'])
+            ->assertRedirect(route('profile.edit'))
+            ->assertSessionHasErrors('account');
+        $this->assertDatabaseHas('users', ['id' => $operator->id]);
+
+        $admin = User::factory()->create(['role' => 'admin']);
+        User::factory()->create(['role' => 'admin']);
+        $this->actingAs($admin)
+            ->get(route('profile.edit'))
+            ->assertOk()
+            ->assertSee('Delete Account');
+
+        $this->delete(route('profile.destroy'), ['password' => 'password'])
+            ->assertRedirect('/');
+        $this->assertDatabaseMissing('users', ['id' => $admin->id]);
+    }
+
     public function test_read_only_role_can_view_lists_but_cannot_change_data_or_access_admin_tools(): void
     {
         $pimpinan = User::factory()->create(['role' => 'pimpinan']);
@@ -148,6 +182,7 @@ class SiremonGovernanceTest extends TestCase
     {
         [$sub] = $this->createSubActivity(2026, 'Kegiatan realisasi tahunan', 100);
         [$subNoData] = $this->createSubActivity(2026, 'Kegiatan tahunan belum dilaporkan', 100);
+        [$subNoTarget] = $this->createSubActivity(2026, 'Kegiatan tahunan tanpa target', 0);
         foreach ([1 => 12, 2 => 20, 3 => 52.14, 4 => 88] as $quarter => $value) {
             RealisasiTriwulan::create([
                 'sub_kegiatan_id' => $sub->id,
@@ -159,11 +194,19 @@ class SiremonGovernanceTest extends TestCase
 
         $this->assertSame(52.14, $sub->fresh()->realisasiTahunan());
         $this->assertNull($subNoData->realisasiTahunan());
+        RealisasiTriwulan::create([
+            'sub_kegiatan_id' => $subNoTarget->id,
+            'triwulan' => 3,
+            'realisasi' => 52.14,
+            'reported_at' => now(),
+        ]);
+        $this->assertNull($subNoTarget->fresh()->targetTahunan());
         $this->actingAs(User::factory()->create(['role' => 'pimpinan']))
             ->get(route('laporan.tahunan', ['tahun' => 2026]))
             ->assertOk()
             ->assertSee('52,14')
             ->assertSee('Belum ada data')
+            ->assertSee('Tidak ada target')
             ->assertDontSee('172,14');
 
         $csv = $this->get(route('laporan.export', ['report' => 'tahunan', 'tahun' => 2026]));
@@ -420,6 +463,64 @@ class SiremonGovernanceTest extends TestCase
         $this->assertSame('Koordinasi berkala', $log->changes['rekomendasi']['after']);
     }
 
+    public function test_subactivity_year_is_required_on_create_and_update(): void
+    {
+        [$sub] = $this->createSubActivity(2026, 'Kegiatan tahun wajib');
+        $operator = User::factory()->create(['role' => 'operator']);
+        $this->actingAs($operator);
+
+        $this->post(route('sub-kegiatan.store'), [
+            'kegiatan_id' => $sub->kegiatan_id,
+            'kode' => 'SK-WITHOUT-YEAR',
+            'nama' => 'Subkegiatan tanpa tahun',
+            'target_tahunan' => 10,
+            'tahun' => '',
+        ])->assertSessionHasErrors('tahun');
+
+        $this->put(route('sub-kegiatan.update', $sub), [
+            'kegiatan_id' => $sub->kegiatan_id,
+            'kode' => $sub->kode,
+            'nama' => $sub->nama,
+            'target_tahunan' => $sub->target_tahunan,
+            'tahun' => '',
+        ])->assertSessionHasErrors('tahun');
+        $this->assertDatabaseHas('sub_kegiatans', ['id' => $sub->id, 'tahun' => 2026]);
+    }
+
+    public function test_quarterly_save_preserves_reported_time_and_only_realization_marks_reported(): void
+    {
+        [$sub] = $this->createSubActivity(2026, 'Kegiatan waktu laporan');
+        $reportedAt = Carbon::parse('2026-04-11 10:30:00');
+        RealisasiTriwulan::create([
+            'sub_kegiatan_id' => $sub->id,
+            'triwulan' => 1,
+            'realisasi' => 5,
+            'reported_at' => $reportedAt,
+        ]);
+        $operator = User::factory()->create(['role' => 'operator']);
+        $this->actingAs($operator);
+
+        Carbon::setTestNow('2026-04-12 12:00:00');
+        try {
+            $this->put(route('triwulan.update', $sub), [
+                'target' => [1 => 10, 2 => 10, 3 => 10, 4 => 10],
+                'realisasi' => [1 => 6, 2 => '', 3 => '', 4 => ''],
+                'keterangan' => [1 => 'Catatan baru'],
+                'faktor_penghambat' => [],
+                'faktor_pendorong' => [],
+                'rekomendasi' => [],
+            ])->assertRedirect(route('triwulan.index'));
+
+            $saved = RealisasiTriwulan::where('sub_kegiatan_id', $sub->id)->where('triwulan', 1)->firstOrFail();
+            $this->assertTrue($saved->reported_at->eq($reportedAt));
+
+            $newRecord = RealisasiTriwulan::where('sub_kegiatan_id', $sub->id)->where('triwulan', 2)->firstOrFail();
+            $this->assertNull($newRecord->reported_at);
+        } finally {
+            Carbon::setTestNow();
+        }
+    }
+
     public function test_esakip_report_and_csv_export_include_reporting_details_and_clickable_evidence(): void
     {
         [$sub] = $this->createSubActivity(2026, 'Kegiatan laporan E-SAKIP');
@@ -607,6 +708,7 @@ class SiremonGovernanceTest extends TestCase
 
         try {
             [$sub] = $this->createSubActivity(2026, 'Kegiatan pengingat terjadwal');
+            TargetTriwulan::create(['sub_kegiatan_id' => $sub->id, 'triwulan' => 1, 'target' => 10]);
             $admin = User::factory()->create(['role' => 'admin']);
             $operator = User::factory()->create(['role' => 'operator']);
 
@@ -628,6 +730,26 @@ class SiremonGovernanceTest extends TestCase
             Carbon::setTestNow();
         }
     }
+
+    public function test_scheduled_reminders_exclude_subactivities_without_quarter_target(): void
+    {
+            Carbon::setTestNow('2026-04-07 08:00:00');
+            config(['mail.default' => 'array']);
+
+            try {
+                [$withTarget] = $this->createSubActivity(2026, 'Subkegiatan punya target');
+                [$withoutTarget] = $this->createSubActivity(2026, 'Subkegiatan tanpa target');
+                TargetTriwulan::create(['sub_kegiatan_id' => $withTarget->id, 'triwulan' => 1, 'target' => 10]);
+                TargetTriwulan::create(['sub_kegiatan_id' => $withoutTarget->id, 'triwulan' => 1, 'target' => 0]);
+                $operator = User::factory()->create(['role' => 'operator']);
+
+                $this->artisan('siremon:send-reminders')->assertSuccessful();
+                $notification = $operator->notifications()->firstOrFail();
+                $this->assertSame(1, $notification->data['count']);
+            } finally {
+                Carbon::setTestNow();
+    }
+        }
 
     public function test_database_notifications_are_visible_and_can_be_marked_read(): void
     {
@@ -745,13 +867,98 @@ class SiremonGovernanceTest extends TestCase
             ->get(route('dashboard', ['tahun' => 2024]))
             ->assertOk()
             ->assertSee('100,00%')
-            ->assertSee('1 dari 2 dilaporkan');
+            ->assertSee('1 dari 1 target dilaporkan');
 
         $this->get(route('dashboard', ['tahun' => 2024, 'triwulan' => 1]))
             ->assertOk()
-            ->assertSee('Belum ada data')
-            ->assertSee('0 dari 2 dilaporkan')
+        ->assertSee('Tidak ada target')
             ->assertDontSee('0,00%');
+    }
+
+    public function test_dashboard_does_not_show_100_percent_for_empty_quarter_four(): void
+    {
+        [$sub] = $this->createSubActivity(2024, 'Subkegiatan TW IV belum dilaporkan', 100);
+        TargetTriwulan::create(['sub_kegiatan_id' => $sub->id, 'triwulan' => 4, 'target' => 10]);
+
+        $this->actingAs(User::factory()->create())
+            ->get(route('dashboard', ['tahun' => 2024, 'triwulan' => 4]))
+            ->assertOk()
+            ->assertSee('Belum ada data')
+            ->assertSee('0 dari 1 target dilaporkan')
+            ->assertDontSee('100,00%');
+    }
+
+    public function test_program_and_strategic_reports_average_subactivity_capaian(): void
+    {
+        [$subA] = $this->createSubActivity(2026, 'Subkegiatan capaian 50', 100);
+        [$subB] = $this->createSubActivity(2026, 'Subkegiatan capaian 100', 100);
+        $subB->update(['kegiatan_id' => $subA->kegiatan_id, 'kode' => 'SK-2026-B']);
+        foreach ([$subA, $subB] as $sub) {
+            TargetTriwulan::create([
+                'sub_kegiatan_id' => $sub->id,
+                'triwulan' => 1,
+                'target' => 100,
+            ]);
+        }
+        RealisasiTriwulan::create([
+            'sub_kegiatan_id' => $subA->id,
+            'triwulan' => 1,
+            'realisasi' => 50,
+            'reported_at' => now(),
+        ]);
+        RealisasiTriwulan::create([
+            'sub_kegiatan_id' => $subB->id,
+            'triwulan' => 1,
+            'realisasi' => 100,
+            'reported_at' => now(),
+        ]);
+
+        $this->actingAs(User::factory()->create())
+            ->get(route('laporan.program', ['tahun' => 2026]))
+            ->assertOk()
+            ->assertSee('75,00%');
+
+        $this->get(route('laporan.strategis', ['tahun' => 2026]))
+            ->assertOk()
+            ->assertSee('75,00%');
+    }
+
+    public function test_zero_target_is_not_counted_or_displayed_as_a_percentage(): void
+    {
+        [$withTarget] = $this->createSubActivity(2024, 'Sub dengan target', 100);
+        [$withoutTarget] = $this->createSubActivity(2024, 'Sub tanpa target', 100);
+
+        TargetTriwulan::create(['sub_kegiatan_id' => $withTarget->id, 'triwulan' => 1, 'target' => 100]);
+        RealisasiTriwulan::create([
+        'sub_kegiatan_id' => $withTarget->id,
+        'triwulan' => 1,
+        'realisasi' => 50,
+        'reported_at' => now(),
+        ]);
+        TargetTriwulan::create(['sub_kegiatan_id' => $withoutTarget->id, 'triwulan' => 1, 'target' => 0]);
+        RealisasiTriwulan::create([
+        'sub_kegiatan_id' => $withoutTarget->id,
+        'triwulan' => 1,
+        'realisasi' => 3,
+        'reported_at' => now(),
+        ]);
+
+        $this->actingAs(User::factory()->create())
+        ->get(route('dashboard', ['tahun' => 2024, 'triwulan' => 1]))
+        ->assertOk()
+        ->assertSee('50,00%')
+        ->assertSee('1 dari 1 target dilaporkan')
+        ->assertDontSee('53,00%')
+        ->assertDontSee('100,00%');
+
+        $this->get(route('triwulan.index'))
+        ->assertOk()
+        ->assertSee('Tidak ada target');
+
+        $csv = $this->get(route('laporan.export', ['report' => 'program', 'tahun' => 2024]));
+        $csv->assertOk()->assertDownload();
+        $this->assertStringContainsString('50,00', $csv->streamedContent());
+        $this->assertStringNotContainsString('53,00', $csv->streamedContent());
     }
 
     public function test_dashboard_shows_actionable_data_quality_findings(): void

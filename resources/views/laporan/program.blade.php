@@ -20,13 +20,12 @@
                     <div class="p-6">
                         <div class="font-semibold text-lg mb-1 text-gray-800 dark:text-gray-100">{{ $d['program']->nama }}</div>
                         <div class="text-sm text-gray-500 dark:text-gray-400 mb-4">Sasaran: {{ $d['program']->sasaran ?? '-' }}</div>
+                        <p class="mb-3 text-xs text-gray-500 dark:text-gray-400">Capaian adalah rata-rata capaian subkegiatan yang memiliki target dan sudah dilaporkan.</p>
                         <div class="overflow-x-auto">
                             <table class="min-w-full border dark:border-gray-700 text-sm text-gray-700 dark:text-gray-300">
                                 <thead>
                                     <tr class="bg-gray-100 dark:bg-gray-700">
                                         <th class="border dark:border-gray-600 px-4 py-2">Triwulan</th>
-                                        <th class="border dark:border-gray-600 px-4 py-2 text-right">Target</th>
-                                        <th class="border dark:border-gray-600 px-4 py-2 text-right">Realisasi</th>
                                         <th class="border dark:border-gray-600 px-4 py-2 text-right">Capaian</th>
                                     </tr>
                                 </thead>
@@ -34,10 +33,8 @@
                                     @for ($tw = 1; $tw <= 4; $tw++)
                                         <tr>
                                             <td class="border dark:border-gray-600 px-4 py-2 text-center">TW {{ $tw }}</td>
-                                            <td class="border dark:border-gray-600 px-4 py-2 text-right">{{ number_format($d['rows'][$tw]['target'], 2, ',', '.') }}</td>
-                                            <td class="border dark:border-gray-600 px-4 py-2 text-right">{{ number_format($d['rows'][$tw]['realisasi'], 2, ',', '.') }}</td>
                                             <td class="border dark:border-gray-600 px-4 py-2 text-right font-semibold">
-                                                {{ $d['rows'][$tw]['capaian'] === null ? '-' : number_format($d['rows'][$tw]['capaian'], 2, ',', '.') . '%' }}
+                                                {{ $d['rows'][$tw]['capaian'] === null ? 'Tidak ada data' : number_format($d['rows'][$tw]['capaian'], 2, ',', '.') . '%' }}
                                             </td>
                                         </tr>
                                     @endfor

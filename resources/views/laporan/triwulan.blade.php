@@ -44,13 +44,13 @@
                                         </td>
                                         @for ($tw = 1; $tw <= 4; $tw++)
                                             @php
-                                                $t = $s->targetTriwulans->firstWhere('triwulan', $tw)->target ?? 0;
+                                                $t = $s->targetTriwulan($tw);
                                                 $r = $s->realisasiTriwulans->firstWhere('triwulan', $tw);
                                                 $c = $s->capaian($tw);
                                             @endphp
-                                            <td class="border dark:border-gray-600 px-2 py-2 text-right">{{ number_format((float) $t, 2, ',', '.') }}</td>
+                                            <td class="border dark:border-gray-600 px-2 py-2 text-right">{{ $t === null ? '-' : number_format($t, 2, ',', '.') }}</td>
                                             <td class="border dark:border-gray-600 px-2 py-2 text-right">{{ $r?->reported_at ? number_format((float) $r->realisasi, 2, ',', '.') : '-' }}</td>
-                                            <td class="border dark:border-gray-600 px-2 py-2 text-right font-semibold">{{ $c === null ? '-' : number_format($c, 2, ',', '.') . '%' }}</td>
+                                            <td class="border dark:border-gray-600 px-2 py-2 text-right font-semibold">{{ $t === null ? 'Tidak ada target' : ($c === null ? '-' : number_format($c, 2, ',', '.') . '%') }}</td>
                                         @endfor
                                     </tr>
                                 @empty

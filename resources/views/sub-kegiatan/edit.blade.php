@@ -26,7 +26,7 @@
                         </div>
                         <div>
                             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">Tahun</label>
-                            <input type="number" name="tahun" value="{{ old('tahun', $subKegiatan->tahun) }}" min="2000" max="2100" class="mt-1 block w-full rounded border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-sm">
+                            <input type="number" name="tahun" value="{{ old('tahun', $subKegiatan->tahun) }}" min="2000" max="2100" required class="mt-1 block w-full rounded border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-sm">
                         </div>
                     </div>
 

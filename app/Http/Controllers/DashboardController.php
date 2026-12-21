@@ -44,12 +44,15 @@ class DashboardController extends Controller
 
         $rataTw = [];
         $dilaporkanTw = [];
+        $targetTersediaTw = [];
         for ($tw = 1; $tw <= 4; $tw++) {
             $capaians = $subs->map(fn ($s) => $s->capaian($tw))
                 ->filter(fn ($c) => $c !== null);
             $rataTw[$tw] = $capaians->count() ? round($capaians->avg(), 2) : null;
+            $targetTersediaTw[$tw] = $subs->filter(fn ($sub) => $sub->targetTriwulan($tw) !== null)->count();
             $dilaporkanTw[$tw] = $subs->filter(fn ($sub) => $sub->realisasiTriwulans
-                ->firstWhere('triwulan', $tw)?->reported_at !== null)->count();
+                ->firstWhere('triwulan', $tw)?->reported_at !== null
+                && $sub->targetTriwulan($tw) !== null)->count();
         }
 
         $jmlSub = $subs->count();
@@ -157,6 +160,7 @@ class DashboardController extends Controller
             'jmlSub',
             'rataTw',
             'dilaporkanTw',
+            'targetTersediaTw',
             'years',
             'tahun',
             'triwulan',

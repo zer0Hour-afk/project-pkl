@@ -28,7 +28,7 @@
             @include('laporan.partials.print-header', ['title' => 'Subkegiatan Belum Mencapai Target'])
 
             <div class="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
-                Daftar ini membandingkan target tahunan dengan realisasi dari triwulan terakhir yang sudah dilaporkan. Data yang belum dilaporkan tidak dianggap bernilai nol.
+                Baca laporan ini setelah TW IV. Daftar ini membandingkan target tahunan dengan realisasi dari triwulan terakhir yang sudah dilaporkan. Data yang belum dilaporkan tidak dianggap bernilai nol.
             </div>
 
             <div class="overflow-hidden rounded-lg bg-white shadow-sm dark:bg-gray-800">

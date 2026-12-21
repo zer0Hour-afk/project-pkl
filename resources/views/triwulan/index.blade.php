@@ -85,10 +85,13 @@
                                         @for ($tw = 1; $tw <= 4; $tw++)
                                             @php
                                                 $c = $s->capaian($tw);
+                                                $target = $s->targetTriwulan($tw);
                                                 $periodLock = $periodLocks->get($s->tahun . '-' . $tw);
                                             @endphp
                                             <td class="border dark:border-gray-600 px-4 py-2 text-center whitespace-nowrap">
-                                                @if ($c === null)
+                                                @if ($target === null)
+                                                    <span class="text-gray-500 dark:text-gray-400">Tidak ada target</span>
+                                                @elseif ($c === null)
                                                     <span class="text-gray-500 dark:text-gray-400">Belum ada data</span>
                                                 @else
                                                     <span class="font-semibold {{ $c >= 100 ? 'text-green-700 dark:text-green-400' : ($c >= 75 ? 'text-yellow-700 dark:text-yellow-400' : 'text-red-700 dark:text-red-400') }}">

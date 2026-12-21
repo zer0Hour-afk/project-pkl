@@ -48,19 +48,34 @@ class SubKegiatan extends Model
         return $realisasi === null ? null : (float) $realisasi->realisasi;
     }
 
+    public function targetTriwulan(int $triwulan): ?float
+    {
+        $target = $this->targetTriwulans
+            ->firstWhere('triwulan', $triwulan)?->target;
+
+        return $target !== null && (float) $target > 0 ? (float) $target : null;
+    }
+
+    public function targetTahunan(): ?float
+    {
+        return (float) $this->target_tahunan > 0
+            ? (float) $this->target_tahunan
+            : null;
+    }
+
     /**
      * Capaian (%) triwulan tertentu: realisasi / target * 100.
      * Mengembalikan null jika belum dilaporkan atau target nol.
      */
     public function capaian(int $triwulan): ?float
     {
-        $target = $this->targetTriwulans->firstWhere('triwulan', $triwulan)?->target ?? 0;
+        $target = $this->targetTriwulan($triwulan);
         $realisasi = $this->realisasiTriwulans->firstWhere('triwulan', $triwulan);
 
-        if ((float) $target == 0.0 || $realisasi?->reported_at === null) {
+        if ($target === null || $realisasi?->reported_at === null) {
             return null;
         }
 
-        return round(((float) $realisasi->realisasi / (float) $target) * 100, 2);
+        return round(((float) $realisasi->realisasi / $target) * 100, 2);
     }
 }

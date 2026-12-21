@@ -58,7 +58,7 @@
                                         <td class="border dark:border-gray-600 px-2 py-2">{{ $s->sasaran ?? '-' }}</td>
                                         <td class="border dark:border-gray-600 px-2 py-2">{{ $s->indikator ?? '-' }}</td>
                                         <td class="border dark:border-gray-600 px-2 py-2 text-center">{{ $s->satuan ?? '-' }}</td>
-                                        <td class="border dark:border-gray-600 px-2 py-2 text-right">{{ number_format((float) $s->target_tahunan, 2, ',', '.') }}</td>
+                                        <td class="border dark:border-gray-600 px-2 py-2 text-right">{{ $s->targetTahunan() === null ? '-' : number_format($s->targetTahunan(), 2, ',', '.') }}</td>
                                         <td class="border dark:border-gray-600 px-2 py-2">{{ $s->penanggung_jawab ?: '-' }}</td>
                                         <td class="border dark:border-gray-600 px-2 py-2">
                                             @if ($s->link_bukti_dukung && preg_match('/^https?:\/\//i', $s->link_bukti_dukung))
@@ -69,13 +69,13 @@
                                         </td>
                                         @for ($tw = 1; $tw <= 4; $tw++)
                                             @php
-                                                $t = $s->targetTriwulans->firstWhere('triwulan', $tw)->target ?? 0;
+                                                $t = $s->targetTriwulan($tw);
                                                 $r = $s->realisasiTriwulans->firstWhere('triwulan', $tw);
                                                 $c = $s->capaian($tw);
                                             @endphp
-                                            <td class="border dark:border-gray-600 px-2 py-2 text-right">{{ number_format((float) $t, 2, ',', '.') }}</td>
+                                            <td class="border dark:border-gray-600 px-2 py-2 text-right">{{ $t === null ? '-' : number_format($t, 2, ',', '.') }}</td>
                                             <td class="border dark:border-gray-600 px-2 py-2 text-right">{{ $r?->reported_at ? number_format((float) $r->realisasi, 2, ',', '.') : '-' }}</td>
-                                            <td class="border dark:border-gray-600 px-2 py-2 text-right font-semibold">{{ $c === null ? '-' : number_format($c, 2, ',', '.') . '%' }}</td>
+                                            <td class="border dark:border-gray-600 px-2 py-2 text-right font-semibold">{{ $t === null ? 'Tidak ada target' : ($c === null ? '-' : number_format($c, 2, ',', '.') . '%') }}</td>
                                             <td class="border dark:border-gray-600 px-2 py-2">{{ $r?->faktor_penghambat ?: '-' }}</td>
                                             <td class="border dark:border-gray-600 px-2 py-2">{{ $r?->faktor_pendorong ?: '-' }}</td>
                                             <td class="border dark:border-gray-600 px-2 py-2">{{ $r?->rekomendasi ?: '-' }}</td>
